@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useScoreActions, useScoreState } from "@/context/ScoreContext";
 import {
   PRESET_PROFILES,
   ProfileField,
+  UserCreditProfile,
   validateProfile,
 } from "@/lib/credit-engine";
 
@@ -15,19 +16,53 @@ interface ScenarioDrawerProps {
 
 export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
   const { profile } = useScoreState();
-  const { selectPreset, updateProfile } = useScoreActions();
-
-  const warningsByField = useMemo(() => {
-    const map: Partial<Record<ProfileField, string>> = {};
-    for (const w of validateProfile(profile)) {
-      map[w.field] = w.message;
-    }
-    return map;
-  }, [profile]);
 
   if (!open) return null;
 
+  return (
+    <ScenarioDrawerBody
+      key={profile.id}
+      profile={profile}
+      onClose={onClose}
+    />
+  );
+}
+
+interface ScenarioDrawerBodyProps {
+  profile: UserCreditProfile;
+  onClose: () => void;
+}
+
+function ScenarioDrawerBody({ profile, onClose }: ScenarioDrawerBodyProps) {
+  const { selectPreset, updateProfile } = useScoreActions();
+  const [draft, setDraft] = useState<UserCreditProfile>(profile);
+
+  const warningsByField = useMemo(() => {
+    const map: Partial<Record<ProfileField, string>> = {};
+    for (const w of validateProfile(draft)) {
+      map[w.field] = w.message;
+    }
+    return map;
+  }, [draft]);
+
   const warningCount = Object.keys(warningsByField).length;
+  const hasChanges = JSON.stringify(draft) !== JSON.stringify(profile);
+  const canSave = hasChanges && warningCount === 0;
+
+  function patchDraft(patch: Partial<UserCreditProfile>) {
+    setDraft((prev) => ({ ...prev, ...patch }));
+  }
+
+  function handleSelectPreset(preset: UserCreditProfile) {
+    selectPreset(preset);
+    setDraft(preset);
+  }
+
+  function handleSave() {
+    if (!canSave) return;
+    updateProfile(draft);
+    onClose();
+  }
 
   const inputClass = (field?: ProfileField) =>
     `rounded border bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300 ${
@@ -75,7 +110,7 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                   <button
                     key={preset.id}
                     type="button"
-                    onClick={() => selectPreset(preset)}
+                    onClick={() => handleSelectPreset(preset)}
                     className={`w-full border px-3 py-2.5 text-left transition-colors ${
                       active
                         ? "border-lime-300/60 bg-lime-300/10 text-white"
@@ -108,12 +143,12 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
               <label className="flex flex-col gap-1 text-xs text-zinc-400">
                 <span>Has Bureau Score</span>
                 <select
-                  value={profile.hasScore ? "yes" : "no"}
+                  value={draft.hasScore ? "yes" : "no"}
                   onChange={(e) =>
-                    updateProfile({
+                    patchDraft({
                       hasScore: e.target.value === "yes",
                       score:
-                        e.target.value === "yes" ? profile.score || 720 : 0,
+                        e.target.value === "yes" ? draft.score || 720 : 0,
                     })
                   }
                   className={inputClass("hasScore")}
@@ -128,16 +163,16 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                 )}
               </label>
 
-              {profile.hasScore && (
+              {draft.hasScore && (
                 <label className="flex flex-col gap-1 text-xs text-zinc-400">
                   <span>Current Score (300–900)</span>
                   <input
                     type="number"
                     min={300}
                     max={900}
-                    value={profile.score || ""}
+                    value={draft.score || ""}
                     onChange={(e) =>
-                      updateProfile({ score: Number(e.target.value) || 0 })
+                      patchDraft({ score: Number(e.target.value) || 0 })
                     }
                     className={inputClass("score")}
                   />
@@ -155,9 +190,9 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                   type="number"
                   min={0}
                   step={10000}
-                  value={profile.cardLimit}
+                  value={draft.cardLimit}
                   onChange={(e) =>
-                    updateProfile({
+                    patchDraft({
                       cardLimit: Math.max(0, Number(e.target.value) || 0),
                     })
                   }
@@ -171,9 +206,9 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                   type="number"
                   min={0}
                   step={5000}
-                  value={profile.cardSpend}
+                  value={draft.cardSpend}
                   onChange={(e) =>
-                    updateProfile({
+                    patchDraft({
                       cardSpend: Math.max(0, Number(e.target.value) || 0),
                     })
                   }
@@ -192,9 +227,9 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                   type="number"
                   min={1}
                   max={28}
-                  value={profile.statementDay || ""}
+                  value={draft.statementDay || ""}
                   onChange={(e) =>
-                    updateProfile({
+                    patchDraft({
                       statementDay: Number(e.target.value) || 0,
                     })
                   }
@@ -213,9 +248,9 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                   type="number"
                   min={0}
                   max={20}
-                  value={profile.recentInquiries}
+                  value={draft.recentInquiries}
                   onChange={(e) =>
-                    updateProfile({
+                    patchDraft({
                       recentInquiries: Math.max(0, Number(e.target.value) || 0),
                     })
                   }
@@ -229,9 +264,9 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                   type="number"
                   min={0}
                   step={1000}
-                  value={profile.activeOverdueAmount}
+                  value={draft.activeOverdueAmount}
                   onChange={(e) =>
-                    updateProfile({
+                    patchDraft({
                       activeOverdueAmount: Math.max(
                         0,
                         Number(e.target.value) || 0
@@ -250,9 +285,9 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
               <label className="flex flex-col gap-1 text-xs text-zinc-400">
                 <span>&ldquo;Settled&rdquo; Tag on Report</span>
                 <select
-                  value={profile.hasUnresolvedSettled ? "yes" : "no"}
+                  value={draft.hasUnresolvedSettled ? "yes" : "no"}
                   onChange={(e) =>
-                    updateProfile({
+                    patchDraft({
                       hasUnresolvedSettled: e.target.value === "yes",
                     })
                   }
@@ -269,21 +304,21 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                   type="number"
                   min={0}
                   step={100000}
-                  value={profile.loanPrincipal}
+                  value={draft.loanPrincipal}
                   onChange={(e) => {
                     const val = Math.max(0, Number(e.target.value) || 0);
-                    updateProfile({
+                    patchDraft({
                       loanPrincipal: val,
                       hasHomeLoan: val > 0,
-                      loanRate: profile.loanRate || 8.85,
-                      loanRemainingYears: profile.loanRemainingYears || 15,
+                      loanRate: draft.loanRate || 8.85,
+                      loanRemainingYears: draft.loanRemainingYears || 15,
                     });
                   }}
                   className={inputClass()}
                 />
               </label>
 
-              {profile.hasHomeLoan && (
+              {draft.hasHomeLoan && (
                 <label className="flex flex-col gap-1 text-xs text-zinc-400">
                   <span>Current Loan Rate (%)</span>
                   <input
@@ -291,9 +326,9 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                     min={6}
                     max={18}
                     step={0.05}
-                    value={profile.loanRate || ""}
+                    value={draft.loanRate || ""}
                     onChange={(e) =>
-                      updateProfile({ loanRate: Number(e.target.value) || 0 })
+                      patchDraft({ loanRate: Number(e.target.value) || 0 })
                     }
                     className={inputClass("loanRate")}
                   />
@@ -306,6 +341,30 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
               )}
             </div>
           </div>
+        </div>
+
+        {/* Save footer — only applies when all values are valid */}
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-zinc-800 pt-4">
+          <button
+            type="button"
+            onClick={() => setDraft(profile)}
+            disabled={!hasChanges}
+            className="font-mono text-xs text-zinc-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={!canSave}
+            className="rounded-full bg-lime-300 px-4 py-2 text-xs font-medium text-zinc-950 transition-colors hover:bg-lime-200 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
+          >
+            {warningCount > 0
+              ? "Fix warnings to save"
+              : hasChanges
+                ? "Save changes"
+                : "Saved"}
+          </button>
         </div>
       </div>
     </div>

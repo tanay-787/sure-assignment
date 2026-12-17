@@ -55,7 +55,7 @@ export function ActionPlan() {
         </span>
       </div>
 
-      <div className="mt-6 divide-y divide-zinc-800/80 border-t border-zinc-800/80">
+      <div className="mt-4 divide-y divide-zinc-800/80">
         {/* Move 1: Pre-statement utilization */}
         <div className="py-6">
           <div className="flex items-start justify-between gap-4">

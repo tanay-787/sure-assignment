@@ -20,8 +20,14 @@ export function AnalyticsDrawer({ open, onClose }: AnalyticsDrawerProps) {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/70">
-      <div className="flex h-full w-full max-w-md flex-col border-l border-zinc-800 bg-zinc-950 p-6">
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/70"
+      onClick={onClose}
+    >
+      <div
+        className="flex h-full w-full max-w-md flex-col border-l border-zinc-800 bg-zinc-950 p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-lime-300">

@@ -1,7 +1,13 @@
 "use client";
 
+import { BureauBreakdown } from "@/components/BureauBreakdown";
 import { useScoreState } from "@/context/ScoreContext";
-import { CreditAssessment } from "@/lib/credit-engine";
+import {
+  CreditAssessment,
+  formatInr,
+  formatShortDate,
+  getUtilizationPct,
+} from "@/lib/credit-engine";
 
 const STAGE_LABELS: Record<
   CreditAssessment["stage"],
@@ -25,15 +31,14 @@ const STAGE_LABELS: Record<
   },
 };
 
-const HEALTH_DOT: Record<"healthy" | "watch" | "drag", string> = {
-  healthy: "bg-lime-300",
-  watch: "bg-amber-300",
-  drag: "bg-rose-400",
-};
-
 export function DiagnosisHeader() {
-  const { profile, assessment } = useScoreState();
+  const { profile, creditStage, assessment, paydown } = useScoreState();
   const badge = STAGE_LABELS[assessment.stage];
+  const utilPct = getUtilizationPct(profile);
+  const showUtilizationMath =
+    (creditStage.stage === "OPTIMIZE" || creditStage.stage === "RECOVER") &&
+    profile.cardLimit > 0 &&
+    (utilPct > 10 || creditStage.plan.commitUtilization);
 
   return (
     <section className="border-b border-zinc-800 py-8">
@@ -62,36 +67,152 @@ export function DiagnosisHeader() {
         {assessment.verdictBody}
       </p>
 
-      <div className="mt-4 text-xs font-mono text-zinc-300">
-        <span className="text-zinc-500">PRIMARY BOTTLENECK: </span>
-        {assessment.primaryDrag}
-      </div>
+      {/* Main Factor Math Breakdown */}
+      <div className="mt-7 border-t border-zinc-800/80 pt-5">
+        {creditStage.stage === "GUARDRAIL" && (
+          <div>
+            <p className="font-mono text-xs uppercase tracking-wider text-rose-300">
+              Why This Blocks Everything Else
+            </p>
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2 font-mono text-sm">
+              <div>
+                <span className="text-zinc-500">Payment weight: </span>
+                <strong className="text-white">~30%</strong>
+              </div>
+              <div>
+                <span className="text-zinc-500">Active block: </span>
+                <strong className="text-rose-300">
+                  {creditStage.blocker === "OVERDUE"
+                    ? `${formatInr(profile.activeOverdueAmount)} overdue`
+                    : '"Settled" status'}
+                </strong>
+              </div>
+              <div>
+                <span className="text-zinc-500">Card optimization: </span>
+                <strong className="text-zinc-400">Locked until cleared</strong>
+              </div>
+            </div>
+          </div>
+        )}
 
-      <div className="mt-7 space-y-3 border-t border-zinc-800/80 pt-5">
-        <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-zinc-500">
-          <span>Bureau Weight Attribution (Est. CIBIL Drivers)</span>
-          <span>Status</span>
-        </div>
-        {assessment.pillars.map((pillar) => (
-          <div
-            key={pillar.id}
-            className="flex flex-col justify-between gap-1 border-b border-zinc-900 pb-2.5 last:border-b-0 sm:flex-row sm:items-center"
-          >
-            <div className="flex items-center gap-2.5">
-              <span className={`h-2 w-2 rounded-full ${HEALTH_DOT[pillar.health]}`} />
-              <span className="text-sm font-medium text-zinc-200">
-                {pillar.label}
+        {creditStage.stage === "STARTER" && (
+          <div>
+            <p className="font-mono text-xs uppercase tracking-wider text-sky-300">
+              The 0 → 740 Formula
+            </p>
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2 font-mono text-sm text-zinc-200">
+              <span>1 Secured Card (₹15k–₹25k FD)</span>
+              <span className="text-zinc-600">+</span>
+              <span>1%–10% Auto-Pay Bill</span>
+              <span className="text-zinc-600">×</span>
+              <span>90 Days</span>
+              <span className="text-zinc-600">=</span>
+              <strong className="text-lime-300">First ~730–750 Score</strong>
+            </div>
+          </div>
+        )}
+
+        {showUtilizationMath && (
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+              <span className="uppercase tracking-wider text-zinc-500">
+                Main Factor Math · Credit Exposure (~25% Weight)
               </span>
-              <span className="font-mono text-xs text-zinc-500">
-                ~{pillar.weightPct}%
+              <span className="text-zinc-400">
+                {formatInr(profile.cardSpend)} / {formatInr(profile.cardLimit)} (
+                {utilPct}%)
               </span>
             </div>
-            <span className="text-xs text-zinc-400 sm:text-right">
-              {pillar.summary}
-            </span>
+
+            {/* Visual utilization bar with 10% ideal & 30% ceiling markers */}
+            <div className="relative mt-3 h-2.5 w-full overflow-hidden rounded-full bg-zinc-900">
+              <div
+                className={`h-full transition-all ${
+                  utilPct > 30
+                    ? "bg-rose-400"
+                    : utilPct > 10 || utilPct === 0
+                      ? "bg-amber-300"
+                      : "bg-lime-300"
+                }`}
+                style={{ width: `${Math.min(100, utilPct)}%` }}
+              />
+              <div
+                title="10% ideal threshold"
+                className="absolute inset-y-0 left-[10%] w-0.5 bg-lime-300"
+              />
+              <div
+                title="30% max safe threshold"
+                className="absolute inset-y-0 left-[30%] w-0.5 bg-zinc-400"
+              />
+            </div>
+
+            <div className="mt-1.5 flex justify-between font-mono text-[11px] text-zinc-500">
+              <span>0%</span>
+              <span className="text-lime-300/80">10% ideal</span>
+              <span>30% safe ceiling</span>
+              <span>100%</span>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2 font-mono text-sm">
+              <div>
+                <span className="text-zinc-500">Reported now: </span>
+                <strong className="text-white">
+                  {formatInr(profile.cardSpend)} ({utilPct}%)
+                </strong>
+              </div>
+              <span className="text-zinc-600">−</span>
+              <div>
+                <span className="text-zinc-500">
+                  Target ({paydown.targetPct}%):{" "}
+                </span>
+                <strong className="text-lime-300">
+                  {formatInr(paydown.targetBalance)}
+                </strong>
+              </div>
+              <span className="text-zinc-600">=</span>
+              <div>
+                <span className="text-zinc-500">
+                  Pay before {formatShortDate(paydown.prepayByDate)}:{" "}
+                </span>
+                <strong className="text-white">
+                  {formatInr(paydown.amountToPay)}
+                </strong>
+              </div>
+            </div>
           </div>
-        ))}
+        )}
+
+        {(creditStage.stage === "OPTIMIZE" || creditStage.stage === "RECOVER") &&
+          !showUtilizationMath && (
+            <div>
+              <p className="font-mono text-xs uppercase tracking-wider text-amber-300">
+                Main Factor Math · Inquiries (~20%) & History (~30%)
+              </p>
+              <div className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2 font-mono text-sm">
+                <div>
+                  <span className="text-zinc-500">Recent inquiries: </span>
+                  <strong className="text-white">
+                    {profile.recentInquiries} in 6 mos
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-zinc-500">Oldest account: </span>
+                  <strong className="text-white">
+                    {profile.oldestAccountYears} yrs
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-zinc-500">Recovery cadence: </span>
+                  <strong className="text-lime-300">
+                    6–12 clean billing cycles
+                  </strong>
+                </div>
+              </div>
+            </div>
+          )}
       </div>
+
+      <BureauBreakdown />
     </section>
   );
 }

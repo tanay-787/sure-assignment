@@ -274,7 +274,13 @@ export function PayoffSection() {
       )}
 
       {/* Good to know + Ask Sensei (below total/outcome) */}
-      <div className="mt-8 border-t border-zinc-800/80 pt-5">
+      <div
+        className={
+          repricingDraft || checkpoints.length > 0
+            ? "mt-8 border-t border-zinc-800/80 pt-5"
+            : "mt-6"
+        }
+      >
         <p className="font-mono text-xs uppercase tracking-wider text-zinc-500">
           Good to Know & Ask Sensei
         </p>

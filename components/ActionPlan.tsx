@@ -67,7 +67,8 @@ export function ActionPlan() {
                 </h3>
               </div>
               <p className="mt-1 font-mono text-xs text-zinc-500">
-                Targets the next RBI reference date ({formatShortDate(paydown.nextRbiCutoff)}); timing depends on issuer reporting
+                Aims for the {formatShortDate(paydown.nextRbiCutoff)} RBI
+                reporting cycle; update timing depends on issuer
               </p>
             </div>
             <button
@@ -167,7 +168,8 @@ export function ActionPlan() {
                 </h3>
               </div>
               <p className="mt-1 font-mono text-xs text-zinc-500">
-                RBI 30-day statutory resolution SLA (₹100/day delay penalty)
+                Banks and bureaus must resolve disputes within 30 days
+                (₹100/day penalty if delayed)
               </p>
             </div>
             <button
@@ -243,7 +245,8 @@ export function ActionPlan() {
                 </h3>
               </div>
               <p className="mt-1 font-mono text-xs text-zinc-500">
-                Protects ~45% combined weight (Mix/Age ~25% + Inquiries ~20%)
+                Keeps your credit history steady (~45% combined weight across
+                age, mix, and inquiries)
               </p>
             </div>
           </div>
@@ -274,11 +277,7 @@ export function ActionPlan() {
               />
               <span>
                 Keep oldest zero-fee card open ({profile.oldestAccountYears} yrs
-                age).{" "}
-                <span className="text-amber-200/90">
-                  Backfire warning: closing it shrinks your total limit and
-                  shortens history.
-                </span>
+                age) — closing it shrinks your total limit and shortens history.
               </span>
             </label>
           </div>

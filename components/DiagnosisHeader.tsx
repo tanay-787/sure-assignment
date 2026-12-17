@@ -138,7 +138,7 @@ export function DiagnosisHeader() {
                 figure reaches the bureau.
               </p>
 
-              {/* Current position bar */}
+              {/* Current position */}
               <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 text-xs">
                 <span className="text-zinc-400">
                   Credit limit{" "}
@@ -152,34 +152,6 @@ export function DiagnosisHeader() {
                     {formatInr(profile.cardSpend)} ({utilPct}%)
                   </strong>
                 </span>
-              </div>
-
-              <div className="relative mt-2 h-2.5 w-full overflow-hidden rounded-full bg-zinc-900">
-                <div
-                  className={`h-full transition-all ${
-                    utilPct > 30
-                      ? "bg-rose-400"
-                      : utilPct > 10 || utilPct === 0
-                        ? "bg-amber-300"
-                        : "bg-lime-300"
-                  }`}
-                  style={{ width: `${Math.min(100, utilPct)}%` }}
-                />
-                <div
-                  title="10% practical target"
-                  className="absolute inset-y-0 left-[10%] w-0.5 bg-lime-300"
-                />
-                <div
-                  title="30% manageable ceiling"
-                  className="absolute inset-y-0 left-[30%] w-0.5 bg-zinc-400"
-                />
-              </div>
-
-              <div className="mt-1.5 flex justify-between font-mono text-[11px] text-zinc-500">
-                <span>0%</span>
-                <span className="text-lime-300/80">1%–10% practical target</span>
-                <span>30% manageable</span>
-                <span>100%</span>
               </div>
 
               {/* Proposed adjustment math */}

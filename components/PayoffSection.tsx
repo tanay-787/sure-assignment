@@ -53,14 +53,20 @@ export function PayoffSection() {
   ) {
     const { plan } = creditStage;
     if (plan.commitUtilization && profile.cardLimit > 0) {
+      if (paydown.amountToPay > 0) {
+        checkpoints.push({
+          date: formatShortDate(paydown.prepayByDate),
+          text: `Advance payment of ${formatInr(paydown.amountToPay)} (if liquidity permits)`,
+        });
+      }
       checkpoints.push({
-        date: formatShortDate(paydown.prepayByDate),
-        text: `Pay ${formatInr(paydown.amountToPay)} before statement date`,
+        date: formatShortDate(paydown.statementDate),
+        text: `Statement generated near ${formatInr(paydown.targetBalance)} (${paydown.targetPct}%)`,
       });
     }
     checkpoints.push({
       date: formatShortDate(paydown.nextRbiCutoff),
-      text: "Next RBI weekly bureau reporting snapshot",
+      text: "Next RBI reporting reference date",
     });
     checkpoints.push({
       date: formatShortDate(refreshEstimateDate),

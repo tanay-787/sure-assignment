@@ -3,12 +3,7 @@
 import { useState } from "react";
 import { BureauBreakdown } from "@/components/BureauBreakdown";
 import { useScoreState } from "@/context/ScoreContext";
-import {
-  CreditAssessment,
-  formatInr,
-  formatShortDate,
-  getUtilizationPct,
-} from "@/lib/credit-engine";
+import { CreditAssessment, getUtilizationPct } from "@/lib/credit-engine";
 
 const STAGE_LABELS: Record<
   CreditAssessment["stage"],
@@ -47,14 +42,14 @@ function formatOrdinal(day: number): string {
 }
 
 export function DiagnosisHeader() {
-  const { profile, creditStage, assessment, paydown } = useScoreState();
+  const { profile, creditStage, assessment } = useScoreState();
   const [openDetail, setOpenDetail] = useState<"none" | "dates" | "factors">(
     "none"
   );
 
   const badge = STAGE_LABELS[assessment.stage];
   const utilPct = getUtilizationPct(profile);
-  const showUtilizationStory =
+  const showUtilizationLesson =
     (creditStage.stage === "OPTIMIZE" || creditStage.stage === "RECOVER") &&
     profile.cardLimit > 0 &&
     (utilPct > 10 || creditStage.plan.commitUtilization);
@@ -90,43 +85,9 @@ export function DiagnosisHeader() {
         {assessment.verdictBody}
       </p>
 
-      {/* Compact Takeaway Line (Immediate Value Above the Fold) */}
-      {showUtilizationStory && (
-        <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2 border-l-2 border-lime-300/60 pl-4 text-xs sm:grid-cols-4">
-          <div>
-            <div className="text-zinc-500">Current balance</div>
-            <div className="mt-0.5 font-mono text-sm text-zinc-200">
-              {formatInr(profile.cardSpend)} ({utilPct}%)
-            </div>
-          </div>
-          <div>
-            <div className="text-zinc-500">Advance payment</div>
-            <div className="mt-0.5 font-mono text-sm font-semibold text-lime-300">
-              {paydown.amountToPay > 0
-                ? `−${formatInr(paydown.amountToPay)}`
-                : "₹0 needed"}
-            </div>
-          </div>
-          <div>
-            <div className="text-zinc-500">Target statement</div>
-            <div className="mt-0.5 font-mono text-sm font-semibold text-white">
-              {formatInr(paydown.targetBalance)} ({paydown.targetPct}%)
-            </div>
-          </div>
-          <div>
-            <div className="text-zinc-500">Pay before</div>
-            <div className="mt-0.5 font-mono text-sm font-semibold text-white">
-              {paydown.amountToPay > 0
-                ? formatShortDate(paydown.prepayByDate)
-                : "Already on track"}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Progressive Disclosure Toggles */}
+      {/* Progressive Disclosure Toggles — Concept & Factors only */}
       <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-zinc-800/80 pt-4 font-mono text-xs">
-        {showUtilizationStory && (
+        {showUtilizationLesson && (
           <button
             type="button"
             onClick={() => toggleDetail("dates")}
@@ -153,68 +114,34 @@ export function DiagnosisHeader() {
         </button>
       </div>
 
-      {openDetail === "dates" && showUtilizationStory && (
-        <div className="mt-4 space-y-4 border-l-2 border-zinc-800 pl-4 text-xs leading-relaxed text-zinc-400">
+      {openDetail === "dates" && showUtilizationLesson && (
+        <div className="mt-4 space-y-3 border-l-2 border-zinc-800 pl-4 text-xs leading-relaxed text-zinc-400">
           <p>
             <strong className="text-zinc-200">
               1. Statement date ({formatOrdinal(profile.statementDay)}) vs. due
               date:
             </strong>{" "}
             Paying on your due date protects payment history, but banks
-            snapshot your balance on the statement date. Reducing{" "}
-            {formatInr(profile.cardSpend)} toward{" "}
-            {formatInr(paydown.targetBalance)} before statement generation helps
-            a lower utilization figure reach the bureau.
+            snapshot your balance on the statement date. Paying down before
+            statement generation helps ensure a lower utilization figure reaches
+            the bureau.
           </p>
-
-          <div>
-            <p>
-              <strong className="text-zinc-200">
-                2. RBI reporting reference dates (effective July 1, 2026):
-              </strong>{" "}
-              Institutions report as on the{" "}
-              <strong className="text-zinc-300">
-                9th, 16th, 23rd, and last day of each month
-              </strong>
-              . Actual bureau updates still depend on issuer reporting and
-              processing.
-            </p>
-            {paydown.amountToPay > 0 && (
-              <div className="mt-2.5 space-y-1 font-mono text-xs">
-                <div className="flex items-baseline gap-4">
-                  <span className="w-16 shrink-0 text-lime-300">
-                    {formatShortDate(paydown.prepayByDate)}
-                  </span>
-                  <span className="text-zinc-300">
-                    Advance payment of {formatInr(paydown.amountToPay)} (only if
-                    liquidity permits)
-                  </span>
-                </div>
-                <div className="flex items-baseline gap-4">
-                  <span className="w-16 shrink-0 text-zinc-400">
-                    {formatShortDate(paydown.statementDate)}
-                  </span>
-                  <span className="text-zinc-300">
-                    Statement generated near {formatInr(paydown.targetBalance)}{" "}
-                    ({paydown.targetPct}%)
-                  </span>
-                </div>
-                <div className="flex items-baseline gap-4">
-                  <span className="w-16 shrink-0 text-zinc-400">
-                    {formatShortDate(paydown.nextRbiCutoff)}
-                  </span>
-                  <span className="text-zinc-300">
-                    Next RBI reporting reference date
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-
+          <p>
+            <strong className="text-zinc-200">
+              2. RBI reporting reference dates (effective July 1, 2026):
+            </strong>{" "}
+            Institutions report consumer credit data as on the{" "}
+            <strong className="text-zinc-300">
+              9th, 16th, 23rd, and last day of each month
+            </strong>
+            . Actual bureau update timing still depends on issuer reporting and
+            processing.
+          </p>
           <p>
             <strong className="text-zinc-200">Core principle:</strong>{" "}
             You&apos;re not trying to eliminate credit usage—you&apos;re
-            demonstrating controlled usage without relying heavily on your limit.
+            demonstrating controlled usage without depending heavily on your
+            limit.
           </p>
         </div>
       )}

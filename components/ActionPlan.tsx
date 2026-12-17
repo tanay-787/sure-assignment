@@ -6,6 +6,7 @@ import { useScoreActions, useScoreState } from "@/context/ScoreContext";
 import {
   buildDisputeDraft,
   DisputeReason,
+  formatInr,
   formatShortDate,
 } from "@/lib/credit-engine";
 
@@ -82,9 +83,40 @@ export function ActionPlan() {
             </button>
           </div>
 
-          <p className="mt-3 text-sm leading-relaxed text-zinc-300">
-            {paydown.note}
-          </p>
+          {profile.cardLimit > 0 ? (
+            <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 border-l-2 border-lime-300/60 pl-4 text-xs sm:grid-cols-4">
+              <div>
+                <div className="text-zinc-500">Current balance</div>
+                <div className="mt-0.5 font-mono text-sm text-zinc-200">
+                  {formatInr(profile.cardSpend)} ({paydown.currentPct}%)
+                </div>
+              </div>
+              <div>
+                <div className="text-zinc-500">Advance payment</div>
+                <div className="mt-0.5 font-mono text-sm font-semibold text-lime-300">
+                  {paydown.amountToPay > 0
+                    ? `−${formatInr(paydown.amountToPay)}`
+                    : "₹0 needed"}
+                </div>
+              </div>
+              <div>
+                <div className="text-zinc-500">Target statement</div>
+                <div className="mt-0.5 font-mono text-sm font-semibold text-white">
+                  {formatInr(paydown.targetBalance)} ({paydown.targetPct}%)
+                </div>
+              </div>
+              <div>
+                <div className="text-zinc-500">Liquidity check</div>
+                <div className="mt-0.5 text-xs text-zinc-300">
+                  {paydown.amountToPay > 0
+                    ? "Only if cashflow permits"
+                    : "Already within target"}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-zinc-400">{paydown.note}</p>
+          )}
 
           {profile.cardLimit > 0 && (
             <div className="mt-4">

@@ -113,11 +113,12 @@ export function selectPreset(
   const nextStage = resolveStageState(preset);
   const events: EmittedEvent[] = [
     {
-      name: "preset_selected",
+      name: "stage_assessed",
       properties: {
+        user: preset.personName,
         preset_id: preset.id,
         stage: nextStage.stage,
-        has_score: preset.hasScore,
+        score: preset.hasScore ? preset.score : "no_score",
       },
     },
   ];

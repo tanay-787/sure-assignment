@@ -24,7 +24,7 @@ test("selectPreset routes to stage and emits guardrail event when overdue", () =
   assert.equal(state.creditStage.stage, "GUARDRAIL");
   assert.deepEqual(
     events.map((e) => e.name),
-    ["preset_selected", "guardrail_triggered"]
+    ["stage_assessed", "guardrail_triggered"]
   );
 });
 

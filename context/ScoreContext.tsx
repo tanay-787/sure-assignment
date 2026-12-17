@@ -62,7 +62,7 @@ const ScoreStateContext = createContext<ScoreStateContextValue | null>(null);
 const ScoreActionsContext = createContext<ScoreActionsContextValue | null>(null);
 
 export function ScoreProvider({ children }: { children: ReactNode }) {
-  const { trackBatch } = useAnalytics();
+  const { trackBatch, resetSession } = useAnalytics();
   const [machineState, setMachineState] = useState<ScoreMachineState>(() =>
     createInitialMachineState()
   );
@@ -70,19 +70,26 @@ export function ScoreProvider({ children }: { children: ReactNode }) {
   const today = useMemo(() => new Date(), []);
 
   const applyTransition = useCallback(
-    (run: (current: ScoreMachineState) => TransitionOutcome) => {
+    (
+      run: (current: ScoreMachineState) => TransitionOutcome,
+      resetAnalytics = false
+    ) => {
       const outcome = run(stateRef.current);
       stateRef.current = outcome.state;
       setMachineState(outcome.state);
-      trackBatch(outcome.events);
+      if (resetAnalytics) {
+        resetSession(outcome.events);
+      } else {
+        trackBatch(outcome.events);
+      }
     },
-    [trackBatch]
+    [trackBatch, resetSession]
   );
 
   const actions = useMemo<ScoreActionsContextValue>(
     () => ({
       selectPreset: (preset) =>
-        applyTransition((s) => selectPreset(s, preset)),
+        applyTransition((s) => selectPreset(s, preset), true),
       updateProfile: (patch) =>
         applyTransition((s) => patchProfile(s, patch)),
       resolveGuardrail: () => applyTransition((s) => resolveGuardrail(s)),

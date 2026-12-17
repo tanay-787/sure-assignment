@@ -59,9 +59,9 @@ export function CreditCoach() {
         {creditStage.stage === "GUARDRAIL" && <GuardrailView />}
         {creditStage.stage === "STARTER" && <StarterPlan />}
         {(creditStage.stage === "OPTIMIZE" ||
-          creditStage.stage === "RECOVER") && <ActionPlan />}
+          creditStage.stage === "RECOVER") && <ActionPlan key={profile.id} />}
 
-        <PayoffSection />
+        <PayoffSection key={profile.id} />
       </main>
 
       <ScenarioDrawer

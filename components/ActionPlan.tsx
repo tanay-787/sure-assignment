@@ -28,7 +28,11 @@ export function ActionPlan() {
   }
 
   const { plan } = creditStage;
-  const disputeDraft = buildDisputeDraft(plan.disputeReasons, today);
+  const disputeDraft = buildDisputeDraft(
+    plan.disputeReasons,
+    today,
+    profile.personName
+  );
 
   function handleCopyDispute() {
     navigator.clipboard?.writeText(disputeDraft).catch(() => {});

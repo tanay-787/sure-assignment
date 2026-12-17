@@ -25,6 +25,7 @@ interface AnalyticsContextValue {
     properties?: Record<string, string | number | boolean>
   ) => void;
   trackBatch: (emitted: EmittedEvent[]) => void;
+  resetSession: (emitted: EmittedEvent[]) => void;
   clearEvents: () => void;
 }
 
@@ -33,6 +34,7 @@ const INITIAL_EVENTS: AnalyticsEvent[] = [
     id: "init-assess",
     name: "stage_assessed",
     properties: {
+      user: PRESET_PROFILES[0].personName,
       preset_id: PRESET_PROFILES[0].id,
       stage: "OPTIMIZE",
       score: PRESET_PROFILES[0].score,
@@ -66,6 +68,13 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const resetSession = useCallback((emitted: EmittedEvent[]) => {
+    const next = [...emitted]
+      .reverse()
+      .map((e) => createEvent(e.name, e.properties));
+    setEvents(next);
+  }, []);
+
   const clearEvents = useCallback(() => {
     setEvents([]);
   }, []);
@@ -73,8 +82,8 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
   const funnel = useMemo(() => computeFunnelSummary(events), [events]);
 
   const value = useMemo(
-    () => ({ events, funnel, track, trackBatch, clearEvents }),
-    [events, funnel, track, trackBatch, clearEvents]
+    () => ({ events, funnel, track, trackBatch, resetSession, clearEvents }),
+    [events, funnel, track, trackBatch, resetSession, clearEvents]
   );
 
   return (

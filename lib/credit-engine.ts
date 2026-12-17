@@ -7,6 +7,7 @@ export type DisputeReason =
 
 export interface UserCreditProfile {
   id: string;
+  personName: string;
   label: string;
   tagline: string;
   hasScore: boolean;
@@ -86,9 +87,10 @@ export interface CreditAssessment {
 
 export const PRESET_PROFILES: UserCreditProfile[] = [
   {
-    id: "overpaying-borrower",
-    label: "Overpaying Borrower (738)",
-    tagline: "Active home loan, 62% card utilization, statement timing blindspot",
+    id: "rohan-optimize",
+    personName: "Rohan Sharma",
+    label: "Rohan · 738",
+    tagline: "Homeowner · ₹50L loan @ 8.85%, 62% card usage",
     hasScore: true,
     score: 738,
     activeOverdueAmount: 0,
@@ -106,9 +108,10 @@ export const PRESET_PROFILES: UserCreditProfile[] = [
     lenderName: "HDFC Bank",
   },
   {
-    id: "card-heavy-recovery",
-    label: "Inquiry & Card Heavy (665)",
-    tagline: "78% card utilization, 4 recent inquiries, 1 closed loan error",
+    id: "meera-recover",
+    personName: "Meera Nair",
+    label: "Meera · 665",
+    tagline: "Card-heavy · 78% usage, 4 pulls, closed-loan error",
     hasScore: true,
     score: 665,
     activeOverdueAmount: 0,
@@ -126,9 +129,10 @@ export const PRESET_PROFILES: UserCreditProfile[] = [
     lenderName: "",
   },
   {
-    id: "no-score-cold-start",
-    label: "No Score Found",
-    tagline: "Zero cards or loans — fixes Sure's current cold-start dead-end",
+    id: "ananya-starter",
+    personName: "Ananya Kulkarni",
+    label: "Ananya · No Score",
+    tagline: "First-jobber · 0 cards, 0 loans — starting fresh",
     hasScore: false,
     score: 0,
     activeOverdueAmount: 0,
@@ -146,9 +150,10 @@ export const PRESET_PROFILES: UserCreditProfile[] = [
     lenderName: "",
   },
   {
-    id: "active-overdue-guardrail",
-    label: "Active Overdue (Guardrail)",
-    tagline: "₹14,200 overdue EMI — triggers the honest Guardrail gate",
+    id: "kabir-guardrail",
+    personName: "Kabir Deshmukh",
+    label: "Kabir · 612",
+    tagline: "₹14,200 overdue EMI — blocked until cleared",
     hasScore: true,
     score: 612,
     activeOverdueAmount: 14200,
@@ -702,7 +707,8 @@ export function evaluateLoanSavings(
 
 export function buildDisputeDraft(
   reasons: DisputeReason[],
-  today: Date
+  today: Date,
+  personName = "[Your Full Name]"
 ): string {
   const reasonLabels: Record<DisputeReason, string> = {
     CLOSED_STILL_OPEN:
@@ -736,7 +742,7 @@ Please verify with the reporting institution, rectify the record, and confirm on
 Attachments: Masked PAN, Credit Report Control Number, Loan Closure NOC / Payment Proof
 
 Regards,
-[Your Full Name]
+${personName}
 [Registered Mobile]`;
 }
 
@@ -758,6 +764,6 @@ Under RBI guidelines permitting spread reduction for customer retention, I would
 Please share the applicable conversion fee and next steps to process this internally.
 
 Regards,
-[Your Full Name]
+${profile.personName || "[Your Full Name]"}
 [Loan Account Number]`;
 }

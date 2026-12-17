@@ -581,14 +581,14 @@ export function projectScore(
 
   const timelineLabel =
     minGain === 0 && maxGain === 0
-      ? "Add steps above to estimate your directional range"
+      ? "Add steps above to see an estimated range"
       : earliestDays <= 14
-        ? "Actual bureau updates depend on issuer reporting & processing"
+        ? "*Estimate — actual bureau updates depend on issuer reporting & processing"
         : earliestDays <= 30
-          ? "Includes RBI's 30-day statutory dispute resolution window"
+          ? "*Estimate — includes RBI's 30-day dispute resolution window"
           : stage === "RECOVER"
-            ? "Card usage adjusts faster; payment streaks build over 6–12 cycles"
-            : "Depends on issuer reporting cadence and clean repayments";
+            ? "*Estimate — card usage adjusts faster; payment streaks build over 6–12 cycles"
+            : "*Estimate — depends on issuer reporting cadence and clean repayments";
 
   return {
     minScore,

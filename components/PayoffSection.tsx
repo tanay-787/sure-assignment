@@ -152,9 +152,15 @@ export function PayoffSection() {
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-6 border-b border-zinc-800 pb-6">
         <div>
           <p className="text-xs text-zinc-400">
-            {creditStage.stage === "STARTER"
-              ? "Indicative First Score Range (Not Guaranteed)"
-              : "Indicative Score Range (Not Guaranteed)"}
+            {creditStage.stage === "GUARDRAIL"
+              ? "Current Score"
+              : creditStage.stage === "STARTER"
+                ? projection.minScore > 0
+                  ? "Estimated First Score"
+                  : "Current Score"
+                : projection.maxGain > 0
+                  ? "Projected Score"
+                  : "Current Score"}
           </p>
           <p className="mt-1 text-3xl font-semibold tracking-tight text-white">
             {creditStage.stage === "GUARDRAIL" ? (
@@ -166,9 +172,10 @@ export function PayoffSection() {
                   <span className="text-lime-300">
                     {projection.minScore}–{projection.maxScore}
                   </span>
+                  <span className="text-zinc-500">*</span>
                 </>
               ) : (
-                <span className="text-zinc-400">No Score → Pending plan</span>
+                <span className="text-white">No Score</span>
               )
             ) : projection.maxGain > 0 ? (
               <>
@@ -176,30 +183,30 @@ export function PayoffSection() {
                 <span className="text-lime-300">
                   {projection.minScore}–{projection.maxScore}
                 </span>
+                <span className="text-zinc-500">*</span>
                 <span className="ml-2 font-mono text-sm font-normal text-zinc-400">
                   (+{projection.minGain} to +{projection.maxGain} pts)
                 </span>
               </>
             ) : (
-              <span className="text-zinc-400">
-                {profile.score} → Pending plan
-              </span>
+              <span className="text-white">{profile.score}</span>
             )}
           </p>
           <p className="mt-1.5 text-xs text-zinc-400">
-            {projection.timelineLabel}
+            {creditStage.stage === "STARTER" && projection.minScore > 0
+              ? `*${projection.timelineLabel}`
+              : projection.timelineLabel}
           </p>
         </div>
 
         {loanSavings && (
           <div className="sm:text-right">
-            <p className="text-xs text-zinc-400">
-              Estimated Home Loan Savings
-            </p>
+            <p className="text-xs text-zinc-400">Home Loan Savings</p>
             {loanSavings.unlocked ? (
               <>
                 <p className="mt-1 text-2xl font-semibold text-lime-300">
                   Save {formatInr(loanSavings.lifetimeInterestSaved)}
+                  <span className="text-zinc-500">*</span>
                 </p>
                 <p className="mt-1 font-mono text-xs text-zinc-300">
                   {loanSavings.currentRate}% → {loanSavings.unlockedRate}% (

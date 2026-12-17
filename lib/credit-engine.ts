@@ -298,8 +298,22 @@ export function computePaydownPlan(
   };
 }
 
+export function resolveTrack(profile: UserCreditProfile): TrackId {
+  if (profile.activeOverdueAmount > 0 || profile.hasUnresolvedSettled) {
+    return "GUARDRAIL";
+  }
+  if (!profile.hasScore) {
+    return "GENESIS";
+  }
+  if (profile.score < 680 || profile.hasPastDpd) {
+    return "RECOVERY";
+  }
+  return "OPTIMIZE";
+}
+
 export function triageProfile(profile: UserCreditProfile): TriageResult {
   const utilPct = getUtilizationPct(profile);
+  const track = resolveTrack(profile);
 
   // Build 4 CIBIL pillar diagnostics
   const paymentHealth: PillarStatus["health"] =
@@ -378,7 +392,7 @@ export function triageProfile(profile: UserCreditProfile): TriageResult {
     },
   ];
 
-  if (profile.activeOverdueAmount > 0 || profile.hasUnresolvedSettled) {
+  if (track === "GUARDRAIL") {
     const issue =
       profile.activeOverdueAmount > 0
         ? `${formatInr(profile.activeOverdueAmount)} in active overdue dues`
@@ -392,7 +406,7 @@ export function triageProfile(profile: UserCreditProfile): TriageResult {
     };
   }
 
-  if (!profile.hasScore) {
+  if (track === "GENESIS") {
     return {
       track: "GENESIS",
       verdictTitle: "No bureau history yet — build your first ~740+ score in 90 days.",
@@ -403,7 +417,7 @@ export function triageProfile(profile: UserCreditProfile): TriageResult {
     };
   }
 
-  if (profile.score < 680 || profile.hasPastDpd) {
+  if (track === "RECOVERY") {
     const primaryDrag =
       utilPct > 30
         ? `${utilPct}% card utilization + historical DPD recovery`

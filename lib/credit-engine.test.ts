@@ -7,6 +7,7 @@ import {
   getNextRbiCutoff,
   PRESET_PROFILES,
   projectScore,
+  validateProfile,
 } from "./credit-engine.ts";
 
 test("getNextRbiCutoff returns 9, 16, 23, or month-end and rolls to next month", () => {
@@ -61,4 +62,34 @@ test("evaluateLoanSavings unlocks lower rate tier and positive interest savings"
   assert.equal(savings.unlocked, true);
   assert.ok(savings.unlockedRate < borrower.loanRate);
   assert.ok(savings.lifetimeInterestSaved > 100000);
+});
+
+test("validateProfile flags correlated contradictions across inputs", () => {
+  for (const preset of PRESET_PROFILES) {
+    assert.equal(validateProfile(preset).length, 0);
+  }
+
+  const spendOverLimit = validateProfile({
+    ...PRESET_PROFILES[0],
+    cardLimit: 100000,
+    cardSpend: 140000,
+  });
+  assert.equal(spendOverLimit.some((w) => w.field === "cardSpend"), true);
+
+  const noScoreWithLoan = validateProfile({
+    ...PRESET_PROFILES[2],
+    hasHomeLoan: true,
+    loanPrincipal: 2500000,
+  });
+  assert.equal(noScoreWithLoan.some((w) => w.field === "hasScore"), true);
+
+  const highScoreOverdue = validateProfile({
+    ...PRESET_PROFILES[0],
+    score: 790,
+    activeOverdueAmount: 5000,
+  });
+  assert.equal(
+    highScoreOverdue.some((w) => w.field === "activeOverdueAmount"),
+    true
+  );
 });

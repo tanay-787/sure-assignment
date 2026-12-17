@@ -85,6 +85,74 @@ export interface CreditAssessment {
   pillars: PillarStatus[];
 }
 
+export type ProfileField =
+  | "hasScore"
+  | "score"
+  | "cardLimit"
+  | "cardSpend"
+  | "statementDay"
+  | "activeOverdueAmount"
+  | "loanRate";
+
+export interface ProfileWarning {
+  field: ProfileField;
+  message: string;
+}
+
+export function validateProfile(profile: UserCreditProfile): ProfileWarning[] {
+  const warnings: ProfileWarning[] = [];
+
+  if (profile.hasScore && (profile.score < 300 || profile.score > 900)) {
+    warnings.push({
+      field: "score",
+      message: "Bureau scores range between 300 and 900.",
+    });
+  }
+
+  if (!profile.hasScore && (profile.cardLimit > 0 || profile.hasHomeLoan || profile.activeOverdueAmount > 0)) {
+    warnings.push({
+      field: "hasScore",
+      message:
+        "Active card, loan, or overdue accounts normally generate a bureau score.",
+    });
+  }
+
+  if (profile.cardLimit === 0 && profile.cardSpend > 0) {
+    warnings.push({
+      field: "cardSpend",
+      message: "Add a credit limit above ₹0 to compute card utilization.",
+    });
+  } else if (profile.cardLimit > 0 && profile.cardSpend > profile.cardLimit) {
+    warnings.push({
+      field: "cardSpend",
+      message: `Spend exceeds your ${formatInr(profile.cardLimit)} limit (>100% over-limit).`,
+    });
+  }
+
+  if (profile.statementDay < 1 || profile.statementDay > 28) {
+    warnings.push({
+      field: "statementDay",
+      message: "Use a statement day between 1 and 28.",
+    });
+  }
+
+  if (profile.hasScore && profile.score >= 760 && profile.activeOverdueAmount > 0) {
+    warnings.push({
+      field: "activeOverdueAmount",
+      message: "Scores 760+ rarely hold while an overdue balance stays open.",
+    });
+  }
+
+  if (profile.hasHomeLoan && (profile.loanRate < 6 || profile.loanRate > 18)) {
+    warnings.push({
+      field: "loanRate",
+      message: "Typical home loan rates sit between 6% and 18%.",
+    });
+  }
+
+  return warnings;
+}
+
 export const PRESET_PROFILES: UserCreditProfile[] = [
   {
     id: "rohan-optimize",
@@ -270,7 +338,7 @@ export function getNextStatementDates(
 
 export function getUtilizationPct(profile: UserCreditProfile): number {
   if (profile.cardLimit <= 0) return 0;
-  return Math.min(Math.round((profile.cardSpend / profile.cardLimit) * 100), 100);
+  return Math.round((profile.cardSpend / profile.cardLimit) * 100);
 }
 
 export function computePaydownPlan(
@@ -580,9 +648,10 @@ export function projectScore(
     maxGain += 6;
   }
 
+  const safeScore = Math.min(Math.max(profile.score, 300), 900);
   const ceiling = 855;
-  const minScore = Math.min(profile.score + minGain, ceiling - 10);
-  const maxScore = Math.min(Math.max(minScore, profile.score + maxGain), ceiling);
+  const minScore = Math.min(safeScore + minGain, ceiling - 10);
+  const maxScore = Math.min(Math.max(minScore, safeScore + maxGain), ceiling);
 
   const hasUtilSelected = controls.commitUtilization && profile.cardLimit > 0;
   const hasDisputeSelected =
@@ -614,8 +683,8 @@ export function projectScore(
   return {
     minScore,
     maxScore,
-    minGain: minScore - profile.score,
-    maxGain: maxScore - profile.score,
+    minGain: minScore - safeScore,
+    maxGain: maxScore - safeScore,
     earliestDays,
     timelineLabel,
   };

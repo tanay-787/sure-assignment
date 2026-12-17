@@ -1,7 +1,12 @@
 "use client";
 
+import { useMemo } from "react";
 import { useScoreActions, useScoreState } from "@/context/ScoreContext";
-import { PRESET_PROFILES } from "@/lib/credit-engine";
+import {
+  PRESET_PROFILES,
+  ProfileField,
+  validateProfile,
+} from "@/lib/credit-engine";
 
 interface ScenarioDrawerProps {
   open: boolean;
@@ -12,7 +17,24 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
   const { profile } = useScoreState();
   const { selectPreset, updateProfile } = useScoreActions();
 
+  const warningsByField = useMemo(() => {
+    const map: Partial<Record<ProfileField, string>> = {};
+    for (const w of validateProfile(profile)) {
+      map[w.field] = w.message;
+    }
+    return map;
+  }, [profile]);
+
   if (!open) return null;
+
+  const warningCount = Object.keys(warningsByField).length;
+
+  const inputClass = (field?: ProfileField) =>
+    `rounded border bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300 ${
+      field && warningsByField[field]
+        ? "border-amber-300/70"
+        : "border-zinc-800"
+    }`;
 
   return (
     <div
@@ -71,9 +93,17 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
           </div>
 
           <div className="border-t border-zinc-800/80 pt-5">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-              Customize Active Inputs
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                Customize Active Inputs
+              </p>
+              {warningCount > 0 && (
+                <span className="font-mono text-[11px] text-amber-300">
+                  {warningCount} warning{warningCount > 1 ? "s" : ""}
+                </span>
+              )}
+            </div>
+
             <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3.5">
               <label className="flex flex-col gap-1 text-xs text-zinc-400">
                 <span>Has Bureau Score</span>
@@ -86,11 +116,16 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                         e.target.value === "yes" ? profile.score || 720 : 0,
                     })
                   }
-                  className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
+                  className={inputClass("hasScore")}
                 >
                   <option value="yes">Yes (Scored)</option>
                   <option value="no">No Score Found</option>
                 </select>
+                {warningsByField.hasScore && (
+                  <span className="text-[11px] leading-snug text-amber-300">
+                    {warningsByField.hasScore}
+                  </span>
+                )}
               </label>
 
               {profile.hasScore && (
@@ -100,17 +135,17 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                     type="number"
                     min={300}
                     max={900}
-                    value={profile.score}
+                    value={profile.score || ""}
                     onChange={(e) =>
-                      updateProfile({
-                        score: Math.min(
-                          900,
-                          Math.max(300, Number(e.target.value) || 300)
-                        ),
-                      })
+                      updateProfile({ score: Number(e.target.value) || 0 })
                     }
-                    className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
+                    className={inputClass("score")}
                   />
+                  {warningsByField.score && (
+                    <span className="text-[11px] leading-snug text-amber-300">
+                      {warningsByField.score}
+                    </span>
+                  )}
                 </label>
               )}
 
@@ -126,7 +161,7 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                       cardLimit: Math.max(0, Number(e.target.value) || 0),
                     })
                   }
-                  className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
+                  className={inputClass("cardLimit")}
                 />
               </label>
 
@@ -142,8 +177,13 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                       cardSpend: Math.max(0, Number(e.target.value) || 0),
                     })
                   }
-                  className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
+                  className={inputClass("cardSpend")}
                 />
+                {warningsByField.cardSpend && (
+                  <span className="text-[11px] leading-snug text-amber-300">
+                    {warningsByField.cardSpend}
+                  </span>
+                )}
               </label>
 
               <label className="flex flex-col gap-1 text-xs text-zinc-400">
@@ -152,17 +192,19 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                   type="number"
                   min={1}
                   max={28}
-                  value={profile.statementDay}
+                  value={profile.statementDay || ""}
                   onChange={(e) =>
                     updateProfile({
-                      statementDay: Math.min(
-                        28,
-                        Math.max(1, Number(e.target.value) || 1)
-                      ),
+                      statementDay: Number(e.target.value) || 0,
                     })
                   }
-                  className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
+                  className={inputClass("statementDay")}
                 />
+                {warningsByField.statementDay && (
+                  <span className="text-[11px] leading-snug text-amber-300">
+                    {warningsByField.statementDay}
+                  </span>
+                )}
               </label>
 
               <label className="flex flex-col gap-1 text-xs text-zinc-400">
@@ -177,7 +219,7 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                       recentInquiries: Math.max(0, Number(e.target.value) || 0),
                     })
                   }
-                  className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
+                  className={inputClass()}
                 />
               </label>
 
@@ -196,8 +238,13 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                       ),
                     })
                   }
-                  className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
+                  className={inputClass("activeOverdueAmount")}
                 />
+                {warningsByField.activeOverdueAmount && (
+                  <span className="text-[11px] leading-snug text-amber-300">
+                    {warningsByField.activeOverdueAmount}
+                  </span>
+                )}
               </label>
 
               <label className="flex flex-col gap-1 text-xs text-zinc-400">
@@ -209,7 +256,7 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                       hasUnresolvedSettled: e.target.value === "yes",
                     })
                   }
-                  className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
+                  className={inputClass()}
                 >
                   <option value="no">No</option>
                   <option value="yes">Yes (Unresolved)</option>
@@ -232,7 +279,7 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                       loanRemainingYears: profile.loanRemainingYears || 15,
                     });
                   }}
-                  className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
+                  className={inputClass()}
                 />
               </label>
 
@@ -241,17 +288,20 @@ export function ScenarioDrawer({ open, onClose }: ScenarioDrawerProps) {
                   <span>Current Loan Rate (%)</span>
                   <input
                     type="number"
-                    min={5}
+                    min={6}
                     max={18}
                     step={0.05}
-                    value={profile.loanRate}
+                    value={profile.loanRate || ""}
                     onChange={(e) =>
-                      updateProfile({
-                        loanRate: Math.max(5, Number(e.target.value) || 8.5),
-                      })
+                      updateProfile({ loanRate: Number(e.target.value) || 0 })
                     }
-                    className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
+                    className={inputClass("loanRate")}
                   />
+                  {warningsByField.loanRate && (
+                    <span className="text-[11px] leading-snug text-amber-300">
+                      {warningsByField.loanRate}
+                    </span>
+                  )}
                 </label>
               )}
             </div>

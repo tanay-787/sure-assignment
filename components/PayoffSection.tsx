@@ -20,6 +20,7 @@ interface PayoffSectionProps {
   paydown: PaydownPlan;
   loanSavings: LoanSavingsUnlock | null;
   controls: SimulationControls;
+  today: Date;
   onCopyRepricing: () => void;
   onAskSensei: (prompt: string) => void;
 }
@@ -31,6 +32,7 @@ export function PayoffSection({
   paydown,
   loanSavings,
   controls,
+  today,
   onCopyRepricing,
   onAskSensei,
 }: PayoffSectionProps) {
@@ -81,7 +83,7 @@ export function PayoffSection({
       text: "Re-sync score in Sure to verify movement",
     });
     if (controls.commitDispute && controls.disputeReasons.length > 0) {
-      const slaDate = new Date();
+      const slaDate = new Date(today);
       slaDate.setDate(slaDate.getDate() + 30);
       checkpoints.push({
         date: formatShortDate(slaDate),

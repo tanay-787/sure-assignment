@@ -50,18 +50,21 @@ export function PayoffSection() {
   }
 
   const refreshEstimateDate = new Date(paydown.nextRbiCutoff);
-  refreshEstimateDate.setDate(refreshEstimateDate.getDate() + 5);
+  refreshEstimateDate.setDate(refreshEstimateDate.getDate() + 7);
 
   const checkpoints: { date: string; text: string }[] = [];
-  if (creditStage.stage === "STARTER") {
+  if (
+    creditStage.stage === "STARTER" &&
+    creditStage.starterStepIds.length > 0
+  ) {
     checkpoints.push(
       { date: "Week 1", text: "Open FD-backed secured card & set Auto-Pay" },
       { date: "Monthly", text: "Keep recurring spend between 1%–10% of limit" },
       { date: "Day 90+", text: "Check first generated bureau score in Sure" }
     );
   } else if (
-    creditStage.stage === "OPTIMIZE" ||
-    creditStage.stage === "RECOVER"
+    (creditStage.stage === "OPTIMIZE" || creditStage.stage === "RECOVER") &&
+    projection.maxGain > 0
   ) {
     const { plan } = creditStage;
     if (plan.commitUtilization && profile.cardLimit > 0) {
@@ -82,7 +85,7 @@ export function PayoffSection() {
     });
     checkpoints.push({
       date: formatShortDate(refreshEstimateDate),
-      text: "Re-sync score in Sure to verify movement",
+      text: "Check updated score in Sure (after ~7-day issuer window)",
     });
     if (plan.commitDispute && plan.disputeReasons.length > 0) {
       const slaDate = new Date(today);
@@ -190,7 +193,9 @@ export function PayoffSection() {
 
         {loanSavings && (
           <div className="sm:text-right">
-            <p className="text-xs text-zinc-400">Home Loan Spread Potential</p>
+            <p className="text-xs text-zinc-400">
+              Estimated Home Loan Savings
+            </p>
             {loanSavings.unlocked ? (
               <>
                 <p className="mt-1 text-2xl font-semibold text-lime-300">
@@ -204,8 +209,9 @@ export function PayoffSection() {
               </>
             ) : (
               <p className="mt-1 text-sm text-zinc-400">
-                Select moves above to check if crossing 760+ / 800+ lowers your{" "}
-                {loanSavings.currentRate}% rate.
+                Currently {loanSavings.currentRate}% on{" "}
+                {formatInr(profile.loanPrincipal)} — crossing 760+ / 800+ could
+                lower your spread.
               </p>
             )}
           </div>
@@ -223,7 +229,7 @@ export function PayoffSection() {
               onClick={handleCopyRepricing}
               className="font-mono text-xs text-lime-300 underline underline-offset-4 hover:text-lime-200"
             >
-              {copiedRepricing ? "Copied!" : "Copy RM repricing email"}
+              {copiedRepricing ? "Copied!" : "Copy bank repricing email"}
             </button>
           </div>
           <p className="mt-1 text-xs text-zinc-400">

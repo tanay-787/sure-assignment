@@ -581,7 +581,7 @@ export function projectScore(
 
   const timelineLabel =
     minGain === 0 && maxGain === 0
-      ? "Select at least 1 adjustment below to estimate a directional range"
+      ? "Add steps above to estimate your directional range"
       : earliestDays <= 14
         ? "Actual bureau updates depend on issuer reporting & processing"
         : earliestDays <= 30

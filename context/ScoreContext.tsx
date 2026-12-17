@@ -104,7 +104,7 @@ export function ScoreProvider({ children }: { children: ReactNode }) {
     const triage = triageProfile(profile);
     const controls = toSimulationControls(mode);
     const targetPct =
-      mode.track === "OPTIMIZE" || mode.track === "RECOVERY"
+      mode.track === "OPTIMIZE" || mode.track === "RECOVER"
         ? mode.plan.targetUtilizationPct
         : 9;
     const paydown = computePaydownPlan(profile, targetPct, today);

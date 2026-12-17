@@ -23,10 +23,10 @@ export type PlanToggleItem =
   | "commitKeepOldestCard";
 
 export type TrackState =
-  | { track: "GUARDRAIL"; blocker: "OVERDUE" | "SETTLED" }
-  | { track: "GENESIS"; committedStepIds: string[] }
-  | { track: "OPTIMIZE"; plan: OptimizePlan }
-  | { track: "RECOVERY"; plan: OptimizePlan };
+  | { track: "STABILIZE"; blocker: "OVERDUE" | "SETTLED" }
+  | { track: "ESTABLISH"; committedStepIds: string[] }
+  | { track: "RECOVER"; plan: OptimizePlan }
+  | { track: "OPTIMIZE"; plan: OptimizePlan };
 
 export interface ScoreMachineState {
   profile: UserCreditProfile;
@@ -43,7 +43,7 @@ export interface TransitionOutcome {
   events: EmittedEvent[];
 }
 
-const DEFAULT_GENESIS_STEPS = ["secured-card", "small-autopay"];
+const DEFAULT_ESTABLISH_STEPS = ["secured-card", "small-autopay"];
 
 function defaultOptimizePlan(profile: UserCreditProfile): OptimizePlan {
   const utilRatio =
@@ -61,8 +61,8 @@ function defaultOptimizePlan(profile: UserCreditProfile): OptimizePlan {
 
 function isOptimizeLike(
   mode: TrackState
-): mode is { track: "OPTIMIZE" | "RECOVERY"; plan: OptimizePlan } {
-  return mode.track === "OPTIMIZE" || mode.track === "RECOVERY";
+): mode is { track: "OPTIMIZE" | "RECOVER"; plan: OptimizePlan } {
+  return mode.track === "OPTIMIZE" || mode.track === "RECOVER";
 }
 
 /**
@@ -75,20 +75,20 @@ export function resolveMode(
 ): TrackState {
   const track: TrackId = resolveTrack(profile);
 
-  if (track === "GUARDRAIL") {
+  if (track === "STABILIZE") {
     return {
-      track: "GUARDRAIL",
+      track: "STABILIZE",
       blocker: profile.activeOverdueAmount > 0 ? "OVERDUE" : "SETTLED",
     };
   }
 
-  if (track === "GENESIS") {
+  if (track === "ESTABLISH") {
     return {
-      track: "GENESIS",
+      track: "ESTABLISH",
       committedStepIds:
-        prevMode?.track === "GENESIS"
+        prevMode?.track === "ESTABLISH"
           ? prevMode.committedStepIds
-          : DEFAULT_GENESIS_STEPS,
+          : DEFAULT_ESTABLISH_STEPS,
     };
   }
 
@@ -124,7 +124,7 @@ export function selectPreset(
       },
     },
   ];
-  if (nextMode.track === "GUARDRAIL") {
+  if (nextMode.track === "STABILIZE") {
     events.push({
       name: "guardrail_triggered",
       properties: {
@@ -163,7 +163,7 @@ export function patchProfile(
         track: nextMode.track,
       },
     });
-    if (nextMode.track === "GUARDRAIL") {
+    if (nextMode.track === "STABILIZE") {
       events.push({
         name: "guardrail_triggered",
         properties: {
@@ -181,7 +181,7 @@ export function patchProfile(
 }
 
 export function resolveGuardrail(prev: ScoreMachineState): TransitionOutcome {
-  if (prev.mode.track !== "GUARDRAIL") {
+  if (prev.mode.track !== "STABILIZE") {
     return { state: prev, events: [] };
   }
 
@@ -201,7 +201,7 @@ export function resolveGuardrail(prev: ScoreMachineState): TransitionOutcome {
       },
       {
         name: "triage_routed",
-        properties: { from_track: "GUARDRAIL", track: nextMode.track },
+        properties: { from_track: "STABILIZE", track: nextMode.track },
       },
     ],
   };
@@ -311,7 +311,7 @@ export function toggleGenesisStep(
   prev: ScoreMachineState,
   stepId: string
 ): TransitionOutcome {
-  if (prev.mode.track !== "GENESIS") {
+  if (prev.mode.track !== "ESTABLISH") {
     return { state: prev, events: [] };
   }
   const exists = prev.mode.committedStepIds.includes(stepId);
@@ -323,7 +323,7 @@ export function toggleGenesisStep(
     state: {
       ...prev,
       mode: {
-        track: "GENESIS",
+        track: "ESTABLISH",
         committedStepIds: nextSteps,
       },
     },
@@ -340,7 +340,7 @@ export function toggleGenesisStep(
  * Adapts TrackState into the SimulationControls shape expected by projectScore().
  */
 export function toSimulationControls(mode: TrackState): SimulationControls {
-  if (mode.track === "GENESIS") {
+  if (mode.track === "ESTABLISH") {
     return {
       targetUtilizationPct: 9,
       commitUtilization: false,
@@ -351,7 +351,7 @@ export function toSimulationControls(mode: TrackState): SimulationControls {
       genesisStepIds: mode.committedStepIds,
     };
   }
-  if (mode.track === "GUARDRAIL") {
+  if (mode.track === "STABILIZE") {
     return {
       targetUtilizationPct: 9,
       commitUtilization: false,

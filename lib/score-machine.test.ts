@@ -16,30 +16,30 @@ test("selectPreset routes to track and emits guardrail event when overdue", () =
   assert.equal(init.mode.track, "OPTIMIZE");
 
   const { state, events } = selectPreset(init, PRESET_PROFILES[3]);
-  assert.equal(state.mode.track, "GUARDRAIL");
+  assert.equal(state.mode.track, "STABILIZE");
   assert.deepEqual(
     events.map((e) => e.name),
     ["preset_selected", "guardrail_triggered"]
   );
 });
 
-test("patchProfile transitions between OPTIMIZE and GUARDRAIL and auto-emits triage_routed", () => {
+test("patchProfile transitions between OPTIMIZE and STABILIZE and auto-emits triage_routed", () => {
   const init = createInitialMachineState(PRESET_PROFILES[0]);
   const { state: guardState, events } = patchProfile(init, {
     activeOverdueAmount: 5000,
   });
-  assert.equal(guardState.mode.track, "GUARDRAIL");
+  assert.equal(guardState.mode.track, "STABILIZE");
   assert.equal(events.some((e) => e.name === "triage_routed"), true);
   assert.equal(events.some((e) => e.name === "guardrail_triggered"), true);
 });
 
-test("resolveGuardrail only executes in GUARDRAIL and transitions to RECOVERY", () => {
+test("resolveGuardrail only executes in STABILIZE and transitions to RECOVER", () => {
   const optimize = createInitialMachineState(PRESET_PROFILES[0]);
   assert.equal(resolveGuardrail(optimize).events.length, 0);
 
-  const guardrail = createInitialMachineState(PRESET_PROFILES[3]);
-  const { state, events } = resolveGuardrail(guardrail);
-  assert.equal(state.mode.track, "RECOVERY");
+  const stabilize = createInitialMachineState(PRESET_PROFILES[3]);
+  const { state, events } = resolveGuardrail(stabilize);
+  assert.equal(state.mode.track, "RECOVER");
   assert.equal(state.profile.activeOverdueAmount, 0);
   assert.deepEqual(
     events.map((e) => e.name),
@@ -48,26 +48,29 @@ test("resolveGuardrail only executes in GUARDRAIL and transitions to RECOVERY", 
 });
 
 test("track-scoped mutations no-op safely in incompatible tracks", () => {
-  const genesis = createInitialMachineState(PRESET_PROFILES[2]);
-  assert.equal(genesis.mode.track, "GENESIS");
-  assert.equal(setTargetUtilization(genesis, 15).events.length, 0);
-  assert.equal(toggleDisputeReason(genesis, "WRONG_DPD").events.length, 0);
+  const establish = createInitialMachineState(PRESET_PROFILES[2]);
+  assert.equal(establish.mode.track, "ESTABLISH");
+  assert.equal(setTargetUtilization(establish, 15).events.length, 0);
+  assert.equal(toggleDisputeReason(establish, "WRONG_DPD").events.length, 0);
 
-  const { state: nextGenesis, events } = toggleGenesisStep(
-    genesis,
+  const { state: nextEstablish, events } = toggleGenesisStep(
+    establish,
     "zero-inquiries"
   );
-  assert.equal(nextGenesis.mode.track, "GENESIS");
-  assert.equal(nextGenesis.mode.committedStepIds.includes("zero-inquiries"), true);
+  assert.equal(nextEstablish.mode.track, "ESTABLISH");
+  assert.equal(
+    nextEstablish.mode.committedStepIds.includes("zero-inquiries"),
+    true
+  );
   assert.equal(events[0]?.name, "genesis_step_toggled");
 });
 
-test("plan selections survive OPTIMIZE <-> RECOVERY profile edits", () => {
+test("plan selections survive OPTIMIZE <-> RECOVER profile edits", () => {
   const init = createInitialMachineState(PRESET_PROFILES[0]);
   const { state: withUtil } = setTargetUtilization(init, 5);
-  const { state: recovery } = patchProfile(withUtil, { score: 670 });
-  assert.equal(recovery.mode.track, "RECOVERY");
-  if (recovery.mode.track === "RECOVERY") {
-    assert.equal(recovery.mode.plan.targetUtilizationPct, 5);
+  const { state: recover } = patchProfile(withUtil, { score: 670 });
+  assert.equal(recover.mode.track, "RECOVER");
+  if (recover.mode.track === "RECOVER") {
+    assert.equal(recover.mode.plan.targetUtilizationPct, 5);
   }
 });

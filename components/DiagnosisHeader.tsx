@@ -4,21 +4,21 @@ import { useScoreState } from "@/context/ScoreContext";
 import { TriageResult } from "@/lib/credit-engine";
 
 const TRACK_LABELS: Record<TriageResult["track"], { text: string; tone: string }> = {
-  OPTIMIZE: {
-    text: "Track 1 · Optimize & Unlock",
-    tone: "text-lime-300 border-lime-300/30 bg-lime-300/10",
+  STABILIZE: {
+    text: "Stabilize · Clear Active Block",
+    tone: "text-rose-300 border-rose-300/30 bg-rose-300/10",
   },
-  GENESIS: {
-    text: "Track 2 · Credit Genesis (Cold-Start)",
+  ESTABLISH: {
+    text: "Establish · Build First Score",
     tone: "text-sky-300 border-sky-300/30 bg-sky-300/10",
   },
-  RECOVERY: {
-    text: "Track 3 · Stabilized Recovery",
+  RECOVER: {
+    text: "Recover · Dispute & Rebuild Streak",
     tone: "text-amber-300 border-amber-300/30 bg-amber-300/10",
   },
-  GUARDRAIL: {
-    text: "Step-0 Guardrail · Action Required First",
-    tone: "text-rose-300 border-rose-300/30 bg-rose-300/10",
+  OPTIMIZE: {
+    text: "Optimize · Unlock Lower Spreads",
+    tone: "text-lime-300 border-lime-300/30 bg-lime-300/10",
   },
 };
 

@@ -41,13 +41,13 @@ export function PayoffSection() {
   refreshEstimateDate.setDate(refreshEstimateDate.getDate() + 5);
 
   const checkpoints: { date: string; text: string }[] = [];
-  if (mode.track === "GENESIS") {
+  if (mode.track === "ESTABLISH") {
     checkpoints.push(
       { date: "Week 1", text: "Open FD-backed secured card & set Auto-Pay" },
       { date: "Monthly", text: "Keep recurring spend between 1%–10% of limit" },
       { date: "Day 90+", text: "Check first generated bureau score in Sure" }
     );
-  } else if (mode.track === "OPTIMIZE" || mode.track === "RECOVERY") {
+  } else if (mode.track === "OPTIMIZE" || mode.track === "RECOVER") {
     const { plan } = mode;
     if (plan.commitUtilization && profile.cardLimit > 0) {
       checkpoints.push({
@@ -82,14 +82,14 @@ export function PayoffSection() {
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-6 border-b border-zinc-800 pb-6">
         <div>
           <p className="text-xs text-zinc-400">
-            {mode.track === "GENESIS"
+            {mode.track === "ESTABLISH"
               ? "Estimated First Score Range"
               : "Directional Score Projection"}
           </p>
           <p className="mt-1 text-3xl font-semibold tracking-tight text-white">
-            {mode.track === "GUARDRAIL" ? (
+            {mode.track === "STABILIZE" ? (
               <span className="text-rose-300">Paused at {profile.score}</span>
-            ) : mode.track === "GENESIS" ? (
+            ) : mode.track === "ESTABLISH" ? (
               projection.minScore > 0 ? (
                 <>
                   <span className="text-zinc-500">No Score → </span>

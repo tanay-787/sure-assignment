@@ -48,9 +48,9 @@ export function ScoreWorkbench() {
         <ProfileBar />
         <DiagnosisHeader />
 
-        {mode.track === "GUARDRAIL" && <GuardrailState />}
-        {mode.track === "GENESIS" && <GenesisPlan />}
-        {(mode.track === "OPTIMIZE" || mode.track === "RECOVERY") && (
+        {mode.track === "STABILIZE" && <GuardrailState />}
+        {mode.track === "ESTABLISH" && <GenesisPlan />}
+        {(mode.track === "OPTIMIZE" || mode.track === "RECOVER") && (
           <ActionPlan />
         )}
 

@@ -22,7 +22,7 @@ export function ActionPlan() {
   const { track } = useTelemetry();
   const [copiedDispute, setCopiedDispute] = useState(false);
 
-  if (mode.track !== "OPTIMIZE" && mode.track !== "RECOVERY") {
+  if (mode.track !== "OPTIMIZE" && mode.track !== "RECOVER") {
     return null;
   }
 

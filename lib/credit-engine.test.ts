@@ -19,9 +19,9 @@ test("getNextRbiCutoff returns 9, 16, 23, or month-end and rolls to next month",
 
 test("triageProfile routes each preset to its expected track", () => {
   assert.equal(triageProfile(PRESET_PROFILES[0]).track, "OPTIMIZE");
-  assert.equal(triageProfile(PRESET_PROFILES[1]).track, "RECOVERY");
-  assert.equal(triageProfile(PRESET_PROFILES[2]).track, "GENESIS");
-  assert.equal(triageProfile(PRESET_PROFILES[3]).track, "GUARDRAIL");
+  assert.equal(triageProfile(PRESET_PROFILES[1]).track, "RECOVER");
+  assert.equal(triageProfile(PRESET_PROFILES[2]).track, "ESTABLISH");
+  assert.equal(triageProfile(PRESET_PROFILES[3]).track, "STABILIZE");
 });
 
 test("computePaydownPlan calculates exact prepay amount and flags 0% dormancy", () => {
@@ -48,7 +48,7 @@ test("guardrail track freezes score projection at current score", () => {
       commitKeepOldestCard: true,
       genesisStepIds: [],
     },
-    "GUARDRAIL"
+    "STABILIZE"
   );
   assert.equal(proj.minGain, 0);
   assert.equal(proj.maxGain, 0);

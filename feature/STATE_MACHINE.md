@@ -13,7 +13,7 @@
 2. **`ScoreProvider`** (`context/ScoreContext.tsx` — Inner)
    - Holds one atomic `ScoreMachineState` (`profile` + `mode: TrackState`) so `profile` and `mode` always transition together in a single state update.
    - Splits consumer subscriptions into two hooks:
-     - `useScoreState()` — `profile`, `mode`, and derived outputs (`triage`, `paydown`, `projection`, `loanSavings`).
+     - `useScoreState()` — `profile`, `mode` (`STABILIZE | ESTABLISH | RECOVER | OPTIMIZE`), and derived outputs (`triage`, `paydown`, `projection`, `loanSavings`).
      - `useScoreActions()` — stable semantic transition methods (`selectPreset`, `updateProfile`, `resolveGuardrail`, `setTargetUtilization`, `togglePlanItem`, `toggleDisputeReason`, `toggleGenesisStep`).
 
 ---
@@ -22,10 +22,10 @@
 
 ```ts
 type TrackState =
-  | { track: "GUARDRAIL"; blocker: "OVERDUE" | "SETTLED" }
-  | { track: "GENESIS"; committedStepIds: string[] }
-  | { track: "OPTIMIZE"; plan: OptimizePlan }
-  | { track: "RECOVERY"; plan: OptimizePlan };
+  | { track: "STABILIZE"; blocker: "OVERDUE" | "SETTLED" }
+  | { track: "ESTABLISH"; committedStepIds: string[] }
+  | { track: "RECOVER"; plan: OptimizePlan }
+  | { track: "OPTIMIZE"; plan: OptimizePlan };
 
 interface ScoreMachineState {
   profile: UserCreditProfile;
@@ -33,18 +33,18 @@ interface ScoreMachineState {
 }
 ```
 
-- A `GUARDRAIL` state cannot carry active utilization/dispute commitments.
-- A `GENESIS` state only carries `committedStepIds`.
-- `OPTIMIZE` and `RECOVERY` carry `plan: OptimizePlan` and preserve user plan edits if profile tweaks move between `OPTIMIZE ↔ RECOVERY`.
+- A `STABILIZE` state cannot carry active utilization/dispute commitments.
+- An `ESTABLISH` state only carries `committedStepIds`.
+- `RECOVER` and `OPTIMIZE` carry `plan: OptimizePlan` and preserve user plan edits if profile tweaks move between `RECOVER ↔ OPTIMIZE`.
 
 ---
 
 ## 3. Transition Guards & Auto-Telemetry
 
 Every profile change passes through `resolveMode(profile, prevMode)` in priority order:
-1. `activeOverdueAmount > 0 || hasUnresolvedSettled` → `GUARDRAIL`
-2. `!hasScore` → `GENESIS`
-3. `score < 680 || hasPastDpd` → `RECOVERY`
+1. `activeOverdueAmount > 0 || hasUnresolvedSettled` → `STABILIZE` (Red)
+2. `!hasScore` → `ESTABLISH` (New)
+3. `score < 680 || hasPastDpd` → `RECOVER` (Savable)
 4. Otherwise → `OPTIMIZE`
 
-Pure transition functions return `{ state, events }`, so whenever `prev.mode.track !== next.mode.track`, `triage_routed` (and `guardrail_triggered` when entering `GUARDRAIL`) emits automatically—regardless of which UI control triggered it.
+Pure transition functions return `{ state, events }`, so whenever `prev.mode.track !== next.mode.track`, `triage_routed` (and `guardrail_triggered` when entering `STABILIZE`) emits automatically—regardless of which UI control triggered it.

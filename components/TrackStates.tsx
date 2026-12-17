@@ -1,18 +1,18 @@
 "use client";
 
 import { useScoreActions, useScoreState } from "@/context/ScoreContext";
-import { formatInr, GENESIS_STEPS } from "@/lib/credit-engine";
+import { ESTABLISH_STEPS, formatInr } from "@/lib/credit-engine";
 
 export function GuardrailState() {
   const { profile, mode } = useScoreState();
   const { resolveGuardrail } = useScoreActions();
 
-  if (mode.track !== "GUARDRAIL") return null;
+  if (mode.track !== "STABILIZE") return null;
 
   return (
     <section className="border-b border-zinc-800 py-8">
       <p className="font-mono text-xs uppercase tracking-widest text-rose-300">
-        Step 0 · Prerequisite Before Optimization
+        Stabilize · Prerequisite Before Optimization
       </p>
       <h2 className="mt-2 text-xl font-semibold text-white">
         Why we paused utilization sliders and point projections
@@ -63,21 +63,21 @@ export function GenesisPlan() {
   const { mode } = useScoreState();
   const { toggleGenesisStep } = useScoreActions();
 
-  if (mode.track !== "GENESIS") return null;
+  if (mode.track !== "ESTABLISH") return null;
 
   return (
     <section className="border-b border-zinc-800 py-8">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="font-mono text-xs uppercase tracking-widest text-sky-300">
-            90-Day Credit Genesis Sequence
+            Establish · 90-Day Starter Sequence
           </p>
           <h2 className="mt-1 text-xl font-semibold text-white">
             Three steps to generate your first bureau score
           </h2>
         </div>
         <span className="font-mono text-xs text-zinc-500">
-          {mode.committedStepIds.length}/{GENESIS_STEPS.length} committed
+          {mode.committedStepIds.length}/{ESTABLISH_STEPS.length} committed
         </span>
       </div>
 
@@ -87,7 +87,7 @@ export function GenesisPlan() {
       </p>
 
       <div className="mt-6 divide-y divide-zinc-800/80 border-t border-zinc-800/80">
-        {GENESIS_STEPS.map((step, index) => {
+        {ESTABLISH_STEPS.map((step, index) => {
           const checked = mode.committedStepIds.includes(step.id);
           return (
             <label

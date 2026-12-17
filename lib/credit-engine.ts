@@ -1,4 +1,4 @@
-export type TrackId = "GUARDRAIL" | "GENESIS" | "OPTIMIZE" | "RECOVERY";
+export type TrackId = "STABILIZE" | "ESTABLISH" | "RECOVER" | "OPTIMIZE";
 
 export type DisputeReason =
   | "CLOSED_STILL_OPEN"
@@ -147,8 +147,8 @@ export const PRESET_PROFILES: UserCreditProfile[] = [
   },
   {
     id: "active-overdue-guardrail",
-    label: "Active Overdue (Guardrail)",
-    tagline: "₹14,200 overdue EMI — tests the honest Step-0 boundary",
+    label: "Active Overdue (Stabilize)",
+    tagline: "₹14,200 overdue EMI — triggers the honest Stabilize gate",
     hasScore: true,
     score: 612,
     activeOverdueAmount: 14200,
@@ -167,7 +167,7 @@ export const PRESET_PROFILES: UserCreditProfile[] = [
   },
 ];
 
-export const GENESIS_STEPS = [
+export const ESTABLISH_STEPS = [
   {
     id: "secured-card",
     title: "Open 1 FD-backed secured credit card (₹15k–₹25k FD)",
@@ -300,13 +300,13 @@ export function computePaydownPlan(
 
 export function resolveTrack(profile: UserCreditProfile): TrackId {
   if (profile.activeOverdueAmount > 0 || profile.hasUnresolvedSettled) {
-    return "GUARDRAIL";
+    return "STABILIZE";
   }
   if (!profile.hasScore) {
-    return "GENESIS";
+    return "ESTABLISH";
   }
   if (profile.score < 680 || profile.hasPastDpd) {
-    return "RECOVERY";
+    return "RECOVER";
   }
   return "OPTIMIZE";
 }
@@ -392,13 +392,13 @@ export function triageProfile(profile: UserCreditProfile): TriageResult {
     },
   ];
 
-  if (track === "GUARDRAIL") {
+  if (track === "STABILIZE") {
     const issue =
       profile.activeOverdueAmount > 0
         ? `${formatInr(profile.activeOverdueAmount)} in active overdue dues`
         : 'an unresolved "Settled" loan status';
     return {
-      track: "GUARDRAIL",
+      track: "STABILIZE",
       verdictTitle: "Optimization paused — clear the active credit block first.",
       verdictBody: `You currently have ${issue}. Bureau scoring weighs payment defaults (~30%) heavily enough that card utilization tricks won't lift your score until this is resolved.`,
       primaryDrag: "Payment History (Active Delinquency / Settled Tag)",
@@ -406,9 +406,9 @@ export function triageProfile(profile: UserCreditProfile): TriageResult {
     };
   }
 
-  if (track === "GENESIS") {
+  if (track === "ESTABLISH") {
     return {
-      track: "GENESIS",
+      track: "ESTABLISH",
       verdictTitle: "No bureau history yet — build your first ~740+ score in 90 days.",
       verdictBody:
         "You don't have active cards or loans for bureaus to score yet. Instead of applying blindly (which adds hard rejections), start one secured tradeline and keep reported usage at 1%–10%.",
@@ -417,7 +417,7 @@ export function triageProfile(profile: UserCreditProfile): TriageResult {
     };
   }
 
-  if (track === "RECOVERY") {
+  if (track === "RECOVER") {
     const primaryDrag =
       utilPct > 30
         ? `${utilPct}% card utilization + historical DPD recovery`
@@ -426,7 +426,7 @@ export function triageProfile(profile: UserCreditProfile): TriageResult {
           : "Past DPD decay & report hygiene";
 
     return {
-      track: "RECOVERY",
+      track: "RECOVER",
       verdictTitle: `Score ${profile.score} needs fast utilization relief + a clean 6-month streak.`,
       verdictBody:
         utilPct > 30
@@ -464,7 +464,7 @@ export function projectScore(
   controls: SimulationControls,
   track: TrackId
 ): ScoreProjection {
-  if (track === "GUARDRAIL") {
+  if (track === "STABILIZE") {
     return {
       minScore: profile.score,
       maxScore: profile.score,
@@ -475,7 +475,7 @@ export function projectScore(
     };
   }
 
-  if (track === "GENESIS") {
+  if (track === "ESTABLISH") {
     const stepsDone = controls.genesisStepIds.length;
     if (stepsDone === 0) {
       return {
@@ -569,7 +569,7 @@ export function projectScore(
         ? "Initial movement possible in ~7–14 days (next weekly RBI cutoff)"
         : earliestDays <= 30
           ? "Reflects across ~14–30 days (with RBI 30-day dispute SLA)"
-          : track === "RECOVERY"
+          : track === "RECOVER"
             ? "Quick wins in 14–30 days; full streak stabilization over 6–12 months"
             : "Quick utilization lift in 7–14 days; full impact over 60–90 days";
 

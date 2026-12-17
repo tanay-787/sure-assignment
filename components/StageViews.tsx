@@ -79,7 +79,7 @@ export function StarterPlan() {
           return (
             <label
               key={step.id}
-              className="flex cursor-pointer items-start gap-4 py-5"
+              className="flex cursor-pointer items-start gap-3 py-5"
             >
               <input
                 type="checkbox"

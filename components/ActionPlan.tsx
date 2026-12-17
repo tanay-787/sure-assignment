@@ -197,13 +197,13 @@ export function ActionPlan() {
             to closed loans left open or co-applicant defaults.
           </p>
 
-          <div className="mt-3 flex flex-wrap gap-4">
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2.5">
             {DISPUTE_OPTIONS.map((opt) => {
               const checked = plan.disputeReasons.includes(opt.id);
               return (
                 <label
                   key={opt.id}
-                  className="flex cursor-pointer items-center gap-2 text-xs text-zinc-200"
+                  className="flex cursor-pointer items-center gap-2.5 text-xs text-zinc-200"
                 >
                   <input
                     type="checkbox"

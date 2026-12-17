@@ -207,6 +207,20 @@ export function formatShortDate(date: Date): string {
   }).format(date);
 }
 
+export function formatOrdinal(day: number): string {
+  if (day >= 11 && day <= 13) return `${day}th`;
+  switch (day % 10) {
+    case 1:
+      return `${day}st`;
+    case 2:
+      return `${day}nd`;
+    case 3:
+      return `${day}rd`;
+    default:
+      return `${day}th`;
+  }
+}
+
 /**
  * RBI/DOR/2025-26/119 (effective July 1, 2026): Credit institutions report
  * consumer credit data as on the 9th, 16th, 23rd, and last day of each month.
@@ -400,8 +414,8 @@ export function assessProfile(profile: UserCreditProfile): CreditAssessment {
       stage: "GUARDRAIL",
       verdictTitle:
         profile.activeOverdueAmount > 0
-          ? `One step unlocks your recovery plan — clearing the ${formatInr(profile.activeOverdueAmount)} overdue puts you back on track.`
-          : 'One step unlocks your recovery plan — closing the "Settled" account puts you back on track.',
+          ? `Take care of the ${formatInr(profile.activeOverdueAmount)} overdue first — once it clears, the rest of your recovery plan opens up.`
+          : 'Close the "Settled" status with an NOC first — once it clears, the rest of your recovery plan opens up.',
       verdictBody: `You currently have ${issue}. Because payment history carries ~30% weight, resolving this first lets the rest of your credit moves work effectively.`,
       primaryDrag: "Payment History (Active Overdue / Settled Tag)",
       pillars,
@@ -412,7 +426,7 @@ export function assessProfile(profile: UserCreditProfile): CreditAssessment {
     return {
       stage: "STARTER",
       verdictTitle:
-        "Start your credit journey cleanly — build your first ~740 score in 90 days with one secured card.",
+        "One secured card and a small monthly bill are all it takes to build your first ~740 score.",
       verdictBody:
         "Without existing credit history, regular card applications often trigger rejections. Starting with one FD-backed card and small Auto-Pay bills gives bureaus clean proof safely.",
       primaryDrag: "No Active Credit Accounts Yet",
@@ -432,8 +446,8 @@ export function assessProfile(profile: UserCreditProfile): CreditAssessment {
       stage: "RECOVER",
       verdictTitle:
         utilPct > 30
-          ? `Your ${profile.score} score has room to recover — lowering card usage from ${utilPct}% toward 9% can help move you toward 750+.`
-          : `Your ${profile.score} score can rebuild steadily — checking report errors and keeping clean bills moves you toward 750+.`,
+          ? `Ease your reported card usage first, then let clean monthly bills rebuild your ${profile.score} score toward 750+.`
+          : `Check any report errors first, then let clean monthly bills rebuild your ${profile.score} score toward 750+.`,
       verdictBody:
         utilPct > 30
           ? `Lowering card utilization can help earlier in the cycle, while clean on-time payments steadily outweigh past late payments over 6–12 billing cycles.`
@@ -455,8 +469,8 @@ export function assessProfile(profile: UserCreditProfile): CreditAssessment {
     verdictTitle:
       utilPct > 30
         ? profile.hasHomeLoan
-          ? `You're close to lower home loan rates — lowering card usage from ${utilPct}% toward 9% can put your ${profile.score} score in range.`
-          : `A quick step for your ${profile.score} score — bringing card usage from ${utilPct}% toward 9% keeps you ready for better terms.`
+          ? `One timing shift before your ${formatOrdinal(profile.statementDay)} statement can move your ${profile.score} score closer to lower loan rates.`
+          : `One timing shift before your ${formatOrdinal(profile.statementDay)} statement can move your ${profile.score} score into stronger credit tiers.`
         : `Your ${profile.score} score is in good shape — keeping reported usage under 10% helps you qualify for top lending tiers.`,
     verdictBody:
       utilPct > 30

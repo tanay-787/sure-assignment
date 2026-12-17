@@ -1,18 +1,18 @@
 "use client";
 
 import { useScoreActions, useScoreState } from "@/context/ScoreContext";
-import { ESTABLISH_STEPS, formatInr } from "@/lib/credit-engine";
+import { formatInr, STARTER_STEPS } from "@/lib/credit-engine";
 
-export function GuardrailState() {
-  const { profile, mode } = useScoreState();
+export function GuardrailView() {
+  const { profile, creditStage } = useScoreState();
   const { resolveGuardrail } = useScoreActions();
 
-  if (mode.track !== "STABILIZE") return null;
+  if (creditStage.stage !== "GUARDRAIL") return null;
 
   return (
     <section className="border-b border-zinc-800 py-8">
       <p className="font-mono text-xs uppercase tracking-widest text-rose-300">
-        Stabilize · Prerequisite Before Optimization
+        Guardrail · Prerequisite Before Optimization
       </p>
       <h2 className="mt-2 text-xl font-semibold text-white">
         Why we paused utilization sliders and point projections
@@ -20,7 +20,7 @@ export function GuardrailState() {
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-400">
         Payment history carries ~30% weight and overrides short-term card hacks.
         Promising &ldquo;+35 points in 14 days&rdquo; while an account is{" "}
-        {mode.blocker === "OVERDUE"
+        {creditStage.blocker === "OVERDUE"
           ? `${formatInr(profile.activeOverdueAmount)} overdue`
           : 'tagged as "Settled"'}
         {" "}would be misleading.
@@ -32,7 +32,7 @@ export function GuardrailState() {
             1. Clear the exact overdue / settlement gap
           </p>
           <p className="mt-0.5 text-zinc-400">
-            {mode.blocker === "OVERDUE"
+            {creditStage.blocker === "OVERDUE"
               ? `Pay ${formatInr(profile.activeOverdueAmount)} directly to the lender and keep the payment receipt.`
               : 'Pay the remaining waived balance to convert "Settled" into a "Closed" status and collect a No Objection Certificate (NOC).'}
           </p>
@@ -59,36 +59,36 @@ export function GuardrailState() {
   );
 }
 
-export function GenesisPlan() {
-  const { mode } = useScoreState();
-  const { toggleGenesisStep } = useScoreActions();
+export function StarterPlan() {
+  const { creditStage } = useScoreState();
+  const { toggleStarterStep } = useScoreActions();
 
-  if (mode.track !== "ESTABLISH") return null;
+  if (creditStage.stage !== "STARTER") return null;
 
   return (
     <section className="border-b border-zinc-800 py-8">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="font-mono text-xs uppercase tracking-widest text-sky-300">
-            Establish · 90-Day Starter Sequence
+            Starter · 90-Day Credit Foundation
           </p>
           <h2 className="mt-1 text-xl font-semibold text-white">
             Three steps to generate your first bureau score
           </h2>
         </div>
         <span className="font-mono text-xs text-zinc-500">
-          {mode.committedStepIds.length}/{ESTABLISH_STEPS.length} committed
+          {creditStage.starterStepIds.length}/{STARTER_STEPS.length} committed
         </span>
       </div>
 
       <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-        Instead of a dead-end &ldquo;No Score Found&rdquo; screen, build one
-        clean secured tradeline and avoid rejection-driven inquiries.
+        Instead of a dead-end &ldquo;No Score Found&rdquo; screen, start with
+        one secured card and avoid rejection-driven inquiries.
       </p>
 
       <div className="mt-6 divide-y divide-zinc-800/80 border-t border-zinc-800/80">
-        {ESTABLISH_STEPS.map((step, index) => {
-          const checked = mode.committedStepIds.includes(step.id);
+        {STARTER_STEPS.map((step, index) => {
+          const checked = creditStage.starterStepIds.includes(step.id);
           return (
             <label
               key={step.id}
@@ -97,7 +97,7 @@ export function GenesisPlan() {
               <input
                 type="checkbox"
                 checked={checked}
-                onChange={() => toggleGenesisStep(step.id)}
+                onChange={() => toggleStarterStep(step.id)}
                 className="mt-1 h-4 w-4 accent-lime-300"
               />
               <div className="flex-1">

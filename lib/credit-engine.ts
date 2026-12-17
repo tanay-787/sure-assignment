@@ -1,4 +1,4 @@
-export type TrackId = "STABILIZE" | "ESTABLISH" | "RECOVER" | "OPTIMIZE";
+export type StageId = "GUARDRAIL" | "STARTER" | "RECOVER" | "OPTIMIZE";
 
 export type DisputeReason =
   | "CLOSED_STILL_OPEN"
@@ -11,13 +11,13 @@ export interface UserCreditProfile {
   tagline: string;
   hasScore: boolean;
   score: number; // 300-900 when hasScore is true
-  activeOverdueAmount: number; // > 0 triggers Step-0 Guardrail
-  hasUnresolvedSettled: boolean; // true triggers Step-0 Guardrail
+  activeOverdueAmount: number; // > 0 triggers Guardrail
+  hasUnresolvedSettled: boolean; // true triggers Guardrail
   cardLimit: number;
   cardSpend: number;
   statementDay: number; // 1-28
   recentInquiries: number; // last 6 months
-  hasPastDpd: boolean; // historical DPD (now current)
+  hasPastDpd: boolean; // historical late payment (now current)
   oldestAccountYears: number;
   hasHomeLoan: boolean;
   loanPrincipal: number;
@@ -33,7 +33,7 @@ export interface SimulationControls {
   commitDispute: boolean;
   commitInquiryFreeze: boolean;
   commitKeepOldestCard: boolean;
-  genesisStepIds: string[];
+  starterStepIds: string[];
 }
 
 export interface PillarStatus {
@@ -76,8 +76,8 @@ export interface LoanSavingsUnlock {
   unlocked: boolean;
 }
 
-export interface TriageResult {
-  track: TrackId;
+export interface CreditAssessment {
+  stage: StageId;
   verdictTitle: string;
   verdictBody: string;
   primaryDrag: string;
@@ -147,8 +147,8 @@ export const PRESET_PROFILES: UserCreditProfile[] = [
   },
   {
     id: "active-overdue-guardrail",
-    label: "Active Overdue (Stabilize)",
-    tagline: "₹14,200 overdue EMI — triggers the honest Stabilize gate",
+    label: "Active Overdue (Guardrail)",
+    tagline: "₹14,200 overdue EMI — triggers the honest Guardrail gate",
     hasScore: true,
     score: 612,
     activeOverdueAmount: 14200,
@@ -167,12 +167,12 @@ export const PRESET_PROFILES: UserCreditProfile[] = [
   },
 ];
 
-export const ESTABLISH_STEPS = [
+export const STARTER_STEPS = [
   {
     id: "secured-card",
     title: "Open 1 FD-backed secured credit card (₹15k–₹25k FD)",
     detail:
-      "Guaranteed approval with zero income proof or rejection risk. Creates your first active tradeline reported to CIBIL/Experian.",
+      "Guaranteed approval with zero income proof or rejection risk. Creates your first active credit account reported to CIBIL/Experian.",
     timeline: "Week 1",
   },
   {
@@ -298,12 +298,12 @@ export function computePaydownPlan(
   };
 }
 
-export function resolveTrack(profile: UserCreditProfile): TrackId {
+export function resolveCreditStage(profile: UserCreditProfile): StageId {
   if (profile.activeOverdueAmount > 0 || profile.hasUnresolvedSettled) {
-    return "STABILIZE";
+    return "GUARDRAIL";
   }
   if (!profile.hasScore) {
-    return "ESTABLISH";
+    return "STARTER";
   }
   if (profile.score < 680 || profile.hasPastDpd) {
     return "RECOVER";
@@ -311,11 +311,10 @@ export function resolveTrack(profile: UserCreditProfile): TrackId {
   return "OPTIMIZE";
 }
 
-export function triageProfile(profile: UserCreditProfile): TriageResult {
+export function assessProfile(profile: UserCreditProfile): CreditAssessment {
   const utilPct = getUtilizationPct(profile);
-  const track = resolveTrack(profile);
+  const stage = resolveCreditStage(profile);
 
-  // Build 4 CIBIL pillar diagnostics
   const paymentHealth: PillarStatus["health"] =
     profile.activeOverdueAmount > 0 || profile.hasUnresolvedSettled
       ? "drag"
@@ -358,7 +357,7 @@ export function triageProfile(profile: UserCreditProfile): TriageResult {
           : profile.hasUnresolvedSettled
             ? 'Unresolved "Settled" account on report'
             : profile.hasPastDpd
-              ? "Past missed payment (now current)"
+              ? "Past late payment (now current)"
               : "100% on-time repayments",
     },
     {
@@ -377,8 +376,8 @@ export function triageProfile(profile: UserCreditProfile): TriageResult {
       weightPct: 25,
       health: mixHealth,
       summary: !profile.hasScore
-        ? "No active tradeline history yet"
-        : `${profile.oldestAccountYears} yrs oldest line${profile.hasHomeLoan ? " + secured loan" : ", unsecured only"}`,
+        ? "No active credit accounts yet"
+        : `${profile.oldestAccountYears} yrs oldest account${profile.hasHomeLoan ? " + secured loan" : ", unsecured only"}`,
     },
     {
       id: "inquiries",
@@ -392,45 +391,45 @@ export function triageProfile(profile: UserCreditProfile): TriageResult {
     },
   ];
 
-  if (track === "STABILIZE") {
+  if (stage === "GUARDRAIL") {
     const issue =
       profile.activeOverdueAmount > 0
         ? `${formatInr(profile.activeOverdueAmount)} in active overdue dues`
         : 'an unresolved "Settled" loan status';
     return {
-      track: "STABILIZE",
+      stage: "GUARDRAIL",
       verdictTitle: "Optimization paused — clear the active credit block first.",
-      verdictBody: `You currently have ${issue}. Bureau scoring weighs payment defaults (~30%) heavily enough that card utilization tricks won't lift your score until this is resolved.`,
-      primaryDrag: "Payment History (Active Delinquency / Settled Tag)",
+      verdictBody: `You currently have ${issue}. Bureau scoring weighs payment defaults (~30%) heavily enough that card utilization tweaks won't lift your score until this is resolved.`,
+      primaryDrag: "Payment History (Active Overdue / Settled Tag)",
       pillars,
     };
   }
 
-  if (track === "ESTABLISH") {
+  if (stage === "STARTER") {
     return {
-      track: "ESTABLISH",
-      verdictTitle: "No bureau history yet — build your first ~740+ score in 90 days.",
+      stage: "STARTER",
+      verdictTitle: "No credit score yet — build your first ~740+ score in 90 days.",
       verdictBody:
-        "You don't have active cards or loans for bureaus to score yet. Instead of applying blindly (which adds hard rejections), start one secured tradeline and keep reported usage at 1%–10%.",
-      primaryDrag: "Zero Active Tradelines (Thin File)",
+        "You don't have active cards or loans for bureaus to score yet. Instead of applying blindly (which adds hard rejections), start with one secured card and keep reported usage at 1%–10%.",
+      primaryDrag: "No Active Credit Accounts Yet",
       pillars,
     };
   }
 
-  if (track === "RECOVER") {
+  if (stage === "RECOVER") {
     const primaryDrag =
       utilPct > 30
-        ? `${utilPct}% card utilization + historical DPD recovery`
+        ? `${utilPct}% card utilization + past late-payment recovery`
         : profile.recentInquiries >= 3
-          ? `${profile.recentInquiries} recent inquiries + past DPD`
-          : "Past DPD decay & report hygiene";
+          ? `${profile.recentInquiries} recent inquiries + past late payments`
+          : "Past late-payment recovery & report hygiene";
 
     return {
-      track: "RECOVER",
+      stage: "RECOVER",
       verdictTitle: `Score ${profile.score} needs fast utilization relief + a clean 6-month streak.`,
       verdictBody:
         utilPct > 30
-          ? `Lowering card utilization from ${utilPct}% to 1%–10% can lift your score within 1–2 weekly RBI reporting cycles, while any past missed payments fade steadily over 6–12 months of on-time bills.`
+          ? `Lowering card utilization from ${utilPct}% to 1%–10% can lift your score within 1–2 weekly RBI reporting cycles, while past missed payments fade steadily over 6–12 months of on-time bills.`
           : `With no current overdues, your fastest check is disputing any inaccurate entries (30-day RBI SLA) while sustaining an unbroken payment streak.`,
       primaryDrag,
       pillars,
@@ -445,7 +444,7 @@ export function triageProfile(profile: UserCreditProfile): TriageResult {
         : "Fine-tuning utilization to 1%–10% & protecting age";
 
   return {
-    track: "OPTIMIZE",
+    stage: "OPTIMIZE",
     verdictTitle:
       utilPct > 30
         ? `Your score (${profile.score}) is held back mainly by ${utilPct}% card utilization.`
@@ -462,9 +461,9 @@ export function triageProfile(profile: UserCreditProfile): TriageResult {
 export function projectScore(
   profile: UserCreditProfile,
   controls: SimulationControls,
-  track: TrackId
+  stage: StageId
 ): ScoreProjection {
-  if (track === "STABILIZE") {
+  if (stage === "GUARDRAIL") {
     return {
       minScore: profile.score,
       maxScore: profile.score,
@@ -475,8 +474,8 @@ export function projectScore(
     };
   }
 
-  if (track === "ESTABLISH") {
-    const stepsDone = controls.genesisStepIds.length;
+  if (stage === "STARTER") {
+    const stepsDone = controls.starterStepIds.length;
     if (stepsDone === 0) {
       return {
         minScore: 0,
@@ -504,7 +503,6 @@ export function projectScore(
   let earliestDays = 14;
   const currentUtil = getUtilizationPct(profile);
 
-  // 1. Utilization paydown impact (fast: 7-14 days via weekly cutoffs)
   if (controls.commitUtilization && profile.cardLimit > 0) {
     const deltaPct = currentUtil - controls.targetUtilizationPct;
     if (deltaPct >= 40 && controls.targetUtilizationPct >= 1 && controls.targetUtilizationPct <= 10) {
@@ -522,7 +520,6 @@ export function projectScore(
     }
   }
 
-  // 2. Bureau error / guarantor dispute impact (up to 30 days RBI SLA)
   if (controls.commitDispute && controls.disputeReasons.length > 0) {
     const hasWrongDpd = controls.disputeReasons.includes("WRONG_DPD");
     const hasGuarantor = controls.disputeReasons.includes("GUARANTOR_DRAG");
@@ -538,7 +535,6 @@ export function projectScore(
     }
   }
 
-  // 3. Inquiry freeze impact (60-90 days)
   if (controls.commitInquiryFreeze) {
     if (profile.recentInquiries >= 3) {
       minGain += 10;
@@ -551,13 +547,11 @@ export function projectScore(
     }
   }
 
-  // 4. Protecting oldest card
   if (controls.commitKeepOldestCard) {
     minGain += 3;
     maxGain += 6;
   }
 
-  // Scale down conservatively as score approaches upper 830+ ceiling
   const ceiling = 855;
   const minScore = Math.min(profile.score + minGain, ceiling - 10);
   const maxScore = Math.min(Math.max(minScore, profile.score + maxGain), ceiling);
@@ -569,7 +563,7 @@ export function projectScore(
         ? "Initial movement possible in ~7–14 days (next weekly RBI cutoff)"
         : earliestDays <= 30
           ? "Reflects across ~14–30 days (with RBI 30-day dispute SLA)"
-          : track === "RECOVER"
+          : stage === "RECOVER"
             ? "Quick wins in 14–30 days; full streak stabilization over 6–12 months"
             : "Quick utilization lift in 7–14 days; full impact over 60–90 days";
 
@@ -607,10 +601,6 @@ export function calculateTotalInterest(
   return Math.max(0, emi * n - principal);
 }
 
-/**
- * Maps projected credit score to Indian home loan rate tiers (inspired by
- * disclosed bank rate grids: <750, 750-779, 780-799, 800-824, 825+).
- */
 export function evaluateLoanSavings(
   profile: UserCreditProfile,
   projectedMidScore: number
@@ -679,7 +669,7 @@ export function buildDisputeDraft(
     CLOSED_STILL_OPEN:
       "An account that has been fully closed/paid off is still reflecting as 'Active' with an outstanding balance.",
     WRONG_DPD:
-      "An erroneous Days Past Due (DPD) / late payment marker appears on an account paid on time.",
+      "An erroneous late payment (DPD) marker appears on an account paid on time.",
     GUARANTOR_DRAG:
       "An overdue account linked only as co-applicant/guarantor requires verification and status separation.",
   };
@@ -687,7 +677,7 @@ export function buildDisputeDraft(
   const bullets =
     reasons.length > 0
       ? reasons.map((r, i) => `${i + 1}. ${reasonLabels[r]}`).join("\n")
-      : "1. [Specify inaccurate account / DPD entry from credit report]";
+      : "1. [Specify inaccurate account / late payment entry from credit report]";
 
   const slaDeadline = new Date(today);
   slaDeadline.setDate(slaDeadline.getDate() + 30);

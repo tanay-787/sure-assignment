@@ -1,9 +1,9 @@
 import {
   type DisputeReason,
   PRESET_PROFILES,
-  resolveTrack,
+  resolveCreditStage,
   type SimulationControls,
-  type TrackId,
+  type StageId,
   type UserCreditProfile,
 } from "./credit-engine.ts";
 
@@ -22,15 +22,15 @@ export type PlanToggleItem =
   | "commitInquiryFreeze"
   | "commitKeepOldestCard";
 
-export type TrackState =
-  | { track: "STABILIZE"; blocker: "OVERDUE" | "SETTLED" }
-  | { track: "ESTABLISH"; committedStepIds: string[] }
-  | { track: "RECOVER"; plan: OptimizePlan }
-  | { track: "OPTIMIZE"; plan: OptimizePlan };
+export type CreditStage =
+  | { stage: "GUARDRAIL"; blocker: "OVERDUE" | "SETTLED" }
+  | { stage: "STARTER"; starterStepIds: string[] }
+  | { stage: "RECOVER"; plan: OptimizePlan }
+  | { stage: "OPTIMIZE"; plan: OptimizePlan };
 
 export interface ScoreMachineState {
   profile: UserCreditProfile;
-  mode: TrackState;
+  creditStage: CreditStage;
 }
 
 export interface EmittedEvent {
@@ -43,7 +43,7 @@ export interface TransitionOutcome {
   events: EmittedEvent[];
 }
 
-const DEFAULT_ESTABLISH_STEPS = ["secured-card", "small-autopay"];
+const DEFAULT_STARTER_STEPS = ["secured-card", "small-autopay"];
 
 function defaultOptimizePlan(profile: UserCreditProfile): OptimizePlan {
   const utilRatio =
@@ -60,44 +60,44 @@ function defaultOptimizePlan(profile: UserCreditProfile): OptimizePlan {
 }
 
 function isOptimizeLike(
-  mode: TrackState
-): mode is { track: "OPTIMIZE" | "RECOVER"; plan: OptimizePlan } {
-  return mode.track === "OPTIMIZE" || mode.track === "RECOVER";
+  creditStage: CreditStage
+): creditStage is { stage: "OPTIMIZE" | "RECOVER"; plan: OptimizePlan } {
+  return creditStage.stage === "OPTIMIZE" || creditStage.stage === "RECOVER";
 }
 
 /**
- * Resolves the valid TrackState for a profile while preserving active
- * user commitments when transitioning between compatible tracks.
+ * Resolves the valid CreditStage for a profile while preserving active
+ * user commitments when transitioning between compatible stages.
  */
-export function resolveMode(
+export function resolveStageState(
   profile: UserCreditProfile,
-  prevMode?: TrackState
-): TrackState {
-  const track: TrackId = resolveTrack(profile);
+  prevStage?: CreditStage
+): CreditStage {
+  const stage: StageId = resolveCreditStage(profile);
 
-  if (track === "STABILIZE") {
+  if (stage === "GUARDRAIL") {
     return {
-      track: "STABILIZE",
+      stage: "GUARDRAIL",
       blocker: profile.activeOverdueAmount > 0 ? "OVERDUE" : "SETTLED",
     };
   }
 
-  if (track === "ESTABLISH") {
+  if (stage === "STARTER") {
     return {
-      track: "ESTABLISH",
-      committedStepIds:
-        prevMode?.track === "ESTABLISH"
-          ? prevMode.committedStepIds
-          : DEFAULT_ESTABLISH_STEPS,
+      stage: "STARTER",
+      starterStepIds:
+        prevStage?.stage === "STARTER"
+          ? prevStage.starterStepIds
+          : DEFAULT_STARTER_STEPS,
     };
   }
 
   const plan =
-    prevMode && isOptimizeLike(prevMode)
-      ? prevMode.plan
+    prevStage && isOptimizeLike(prevStage)
+      ? prevStage.plan
       : defaultOptimizePlan(profile);
 
-  return { track, plan };
+  return { stage, plan };
 }
 
 export function createInitialMachineState(
@@ -105,7 +105,7 @@ export function createInitialMachineState(
 ): ScoreMachineState {
   return {
     profile: preset,
-    mode: resolveMode(preset),
+    creditStage: resolveStageState(preset),
   };
 }
 
@@ -113,18 +113,18 @@ export function selectPreset(
   _prev: ScoreMachineState,
   preset: UserCreditProfile
 ): TransitionOutcome {
-  const nextMode = resolveMode(preset);
+  const nextStage = resolveStageState(preset);
   const events: EmittedEvent[] = [
     {
       name: "preset_selected",
       properties: {
         preset_id: preset.id,
-        track: nextMode.track,
+        stage: nextStage.stage,
         has_score: preset.hasScore,
       },
     },
   ];
-  if (nextMode.track === "STABILIZE") {
+  if (nextStage.stage === "GUARDRAIL") {
     events.push({
       name: "guardrail_triggered",
       properties: {
@@ -134,7 +134,7 @@ export function selectPreset(
     });
   }
   return {
-    state: { profile: preset, mode: nextMode },
+    state: { profile: preset, creditStage: nextStage },
     events,
   };
 }
@@ -144,26 +144,26 @@ export function patchProfile(
   patch: Partial<UserCreditProfile>
 ): TransitionOutcome {
   const nextProfile: UserCreditProfile = { ...prev.profile, ...patch };
-  const nextMode = resolveMode(nextProfile, prev.mode);
+  const nextStage = resolveStageState(nextProfile, prev.creditStage);
   const events: EmittedEvent[] = [
     {
       name: "profile_edited",
       properties: {
-        track: nextMode.track,
+        stage: nextStage.stage,
         score: nextProfile.score,
       },
     },
   ];
 
-  if (nextMode.track !== prev.mode.track) {
+  if (nextStage.stage !== prev.creditStage.stage) {
     events.push({
-      name: "triage_routed",
+      name: "stage_assessed",
       properties: {
-        from_track: prev.mode.track,
-        track: nextMode.track,
+        from_stage: prev.creditStage.stage,
+        stage: nextStage.stage,
       },
     });
-    if (nextMode.track === "STABILIZE") {
+    if (nextStage.stage === "GUARDRAIL") {
       events.push({
         name: "guardrail_triggered",
         properties: {
@@ -175,13 +175,13 @@ export function patchProfile(
   }
 
   return {
-    state: { profile: nextProfile, mode: nextMode },
+    state: { profile: nextProfile, creditStage: nextStage },
     events,
   };
 }
 
 export function resolveGuardrail(prev: ScoreMachineState): TransitionOutcome {
-  if (prev.mode.track !== "STABILIZE") {
+  if (prev.creditStage.stage !== "GUARDRAIL") {
     return { state: prev, events: [] };
   }
 
@@ -191,17 +191,17 @@ export function resolveGuardrail(prev: ScoreMachineState): TransitionOutcome {
     hasUnresolvedSettled: false,
     hasPastDpd: true,
   };
-  const nextMode = resolveMode(clearedProfile, prev.mode);
+  const nextStage = resolveStageState(clearedProfile, prev.creditStage);
   return {
-    state: { profile: clearedProfile, mode: nextMode },
+    state: { profile: clearedProfile, creditStage: nextStage },
     events: [
       {
         name: "guardrail_resolved",
-        properties: { next_track: nextMode.track },
+        properties: { next_stage: nextStage.stage },
       },
       {
-        name: "triage_routed",
-        properties: { from_track: "STABILIZE", track: nextMode.track },
+        name: "stage_assessed",
+        properties: { from_stage: "GUARDRAIL", stage: nextStage.stage },
       },
     ],
   };
@@ -211,17 +211,17 @@ export function setTargetUtilization(
   prev: ScoreMachineState,
   pct: number
 ): TransitionOutcome {
-  if (!isOptimizeLike(prev.mode)) {
+  if (!isOptimizeLike(prev.creditStage)) {
     return { state: prev, events: [] };
   }
   const clamped = Math.min(Math.max(Math.round(pct), 0), 60);
   return {
     state: {
       ...prev,
-      mode: {
-        ...prev.mode,
+      creditStage: {
+        ...prev.creditStage,
         plan: {
-          ...prev.mode.plan,
+          ...prev.creditStage.plan,
           targetUtilizationPct: clamped,
           commitUtilization: true,
         },
@@ -244,20 +244,23 @@ export function togglePlanItem(
   prev: ScoreMachineState,
   item: PlanToggleItem
 ): TransitionOutcome {
-  if (!isOptimizeLike(prev.mode)) {
+  if (!isOptimizeLike(prev.creditStage)) {
     return { state: prev, events: [] };
   }
-  if (item === "commitDispute" && prev.mode.plan.disputeReasons.length === 0) {
+  if (
+    item === "commitDispute" &&
+    prev.creditStage.plan.disputeReasons.length === 0
+  ) {
     return { state: prev, events: [] };
   }
-  const nextValue = !prev.mode.plan[item];
+  const nextValue = !prev.creditStage.plan[item];
   return {
     state: {
       ...prev,
-      mode: {
-        ...prev.mode,
+      creditStage: {
+        ...prev.creditStage,
         plan: {
-          ...prev.mode.plan,
+          ...prev.creditStage.plan,
           [item]: nextValue,
         },
       },
@@ -278,21 +281,21 @@ export function toggleDisputeReason(
   prev: ScoreMachineState,
   reason: DisputeReason
 ): TransitionOutcome {
-  if (!isOptimizeLike(prev.mode)) {
+  if (!isOptimizeLike(prev.creditStage)) {
     return { state: prev, events: [] };
   }
-  const exists = prev.mode.plan.disputeReasons.includes(reason);
+  const exists = prev.creditStage.plan.disputeReasons.includes(reason);
   const nextReasons = exists
-    ? prev.mode.plan.disputeReasons.filter((r) => r !== reason)
-    : [...prev.mode.plan.disputeReasons, reason];
+    ? prev.creditStage.plan.disputeReasons.filter((r) => r !== reason)
+    : [...prev.creditStage.plan.disputeReasons, reason];
 
   return {
     state: {
       ...prev,
-      mode: {
-        ...prev.mode,
+      creditStage: {
+        ...prev.creditStage,
         plan: {
-          ...prev.mode.plan,
+          ...prev.creditStage.plan,
           disputeReasons: nextReasons,
           commitDispute: nextReasons.length > 0,
         },
@@ -307,40 +310,37 @@ export function toggleDisputeReason(
   };
 }
 
-export function toggleGenesisStep(
+export function toggleStarterStep(
   prev: ScoreMachineState,
   stepId: string
 ): TransitionOutcome {
-  if (prev.mode.track !== "ESTABLISH") {
+  if (prev.creditStage.stage !== "STARTER") {
     return { state: prev, events: [] };
   }
-  const exists = prev.mode.committedStepIds.includes(stepId);
+  const exists = prev.creditStage.starterStepIds.includes(stepId);
   const nextSteps = exists
-    ? prev.mode.committedStepIds.filter((s) => s !== stepId)
-    : [...prev.mode.committedStepIds, stepId];
+    ? prev.creditStage.starterStepIds.filter((s) => s !== stepId)
+    : [...prev.creditStage.starterStepIds, stepId];
 
   return {
     state: {
       ...prev,
-      mode: {
-        track: "ESTABLISH",
-        committedStepIds: nextSteps,
+      creditStage: {
+        stage: "STARTER",
+        starterStepIds: nextSteps,
       },
     },
     events: [
       {
-        name: "genesis_step_toggled",
+        name: "starter_step_toggled",
         properties: { step_id: stepId, committed_count: nextSteps.length },
       },
     ],
   };
 }
 
-/**
- * Adapts TrackState into the SimulationControls shape expected by projectScore().
- */
-export function toSimulationControls(mode: TrackState): SimulationControls {
-  if (mode.track === "ESTABLISH") {
+export function toSimulationControls(creditStage: CreditStage): SimulationControls {
+  if (creditStage.stage === "STARTER") {
     return {
       targetUtilizationPct: 9,
       commitUtilization: false,
@@ -348,10 +348,10 @@ export function toSimulationControls(mode: TrackState): SimulationControls {
       commitDispute: false,
       commitInquiryFreeze: false,
       commitKeepOldestCard: false,
-      genesisStepIds: mode.committedStepIds,
+      starterStepIds: creditStage.starterStepIds,
     };
   }
-  if (mode.track === "STABILIZE") {
+  if (creditStage.stage === "GUARDRAIL") {
     return {
       targetUtilizationPct: 9,
       commitUtilization: false,
@@ -359,11 +359,11 @@ export function toSimulationControls(mode: TrackState): SimulationControls {
       commitDispute: false,
       commitInquiryFreeze: false,
       commitKeepOldestCard: false,
-      genesisStepIds: [],
+      starterStepIds: [],
     };
   }
   return {
-    ...mode.plan,
-    genesisStepIds: [],
+    ...creditStage.plan,
+    starterStepIds: [],
   };
 }

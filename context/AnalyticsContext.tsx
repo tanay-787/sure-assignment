@@ -8,17 +8,17 @@ import {
   useMemo,
   useState,
 } from "react";
-import { PRESET_PROFILES } from "@/lib/credit-engine";
-import { EmittedEvent } from "@/lib/score-machine";
 import {
+  AnalyticsEvent,
   computeFunnelSummary,
   createEvent,
   FunnelSummary,
-  TelemetryEvent,
-} from "@/lib/telemetry";
+} from "@/lib/analytics";
+import { PRESET_PROFILES } from "@/lib/credit-engine";
+import { EmittedEvent } from "@/lib/score-machine";
 
-interface TelemetryContextValue {
-  events: TelemetryEvent[];
+interface AnalyticsContextValue {
+  events: AnalyticsEvent[];
   funnel: FunnelSummary;
   track: (
     name: string,
@@ -28,23 +28,23 @@ interface TelemetryContextValue {
   clearEvents: () => void;
 }
 
-const INITIAL_EVENTS: TelemetryEvent[] = [
+const INITIAL_EVENTS: AnalyticsEvent[] = [
   {
-    id: "init-triage",
-    name: "triage_routed",
+    id: "init-assess",
+    name: "stage_assessed",
     properties: {
       preset_id: PRESET_PROFILES[0].id,
-      track: "OPTIMIZE",
+      stage: "OPTIMIZE",
       score: PRESET_PROFILES[0].score,
     },
     timestamp: "Session start",
   },
 ];
 
-const TelemetryContext = createContext<TelemetryContextValue | null>(null);
+const AnalyticsContext = createContext<AnalyticsContextValue | null>(null);
 
-export function TelemetryProvider({ children }: { children: ReactNode }) {
-  const [events, setEvents] = useState<TelemetryEvent[]>(INITIAL_EVENTS);
+export function AnalyticsProvider({ children }: { children: ReactNode }) {
+  const [events, setEvents] = useState<AnalyticsEvent[]>(INITIAL_EVENTS);
 
   const track = useCallback(
     (
@@ -78,16 +78,16 @@ export function TelemetryProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <TelemetryContext.Provider value={value}>
+    <AnalyticsContext.Provider value={value}>
       {children}
-    </TelemetryContext.Provider>
+    </AnalyticsContext.Provider>
   );
 }
 
-export function useTelemetry(): TelemetryContextValue {
-  const ctx = useContext(TelemetryContext);
+export function useAnalytics(): AnalyticsContextValue {
+  const ctx = useContext(AnalyticsContext);
   if (!ctx) {
-    throw new Error("useTelemetry must be used inside TelemetryProvider");
+    throw new Error("useAnalytics must be used inside AnalyticsProvider");
   }
   return ctx;
 }

@@ -1,22 +1,22 @@
 "use client";
 
-import { useTelemetry } from "@/context/TelemetryContext";
+import { useAnalytics } from "@/context/AnalyticsContext";
 
-interface TelemetryDrawerProps {
+interface AnalyticsDrawerProps {
   open: boolean;
   onClose: () => void;
 }
 
-export function TelemetryDrawer({ open, onClose }: TelemetryDrawerProps) {
-  const { events, funnel, clearEvents } = useTelemetry();
+export function AnalyticsDrawer({ open, onClose }: AnalyticsDrawerProps) {
+  const { events, funnel, clearEvents } = useAnalytics();
 
   if (!open) return null;
 
   const steps = [
-    { label: "1. Triaged", done: funnel.triaged },
+    { label: "1. Assessed", done: funnel.assessed },
     { label: "2. Simulated", done: funnel.simulated },
     { label: "3. Committed", done: funnel.committed },
-    { label: "4. Artifact / Sensei", done: funnel.artifactUsed },
+    { label: "4. Email / Sensei", done: funnel.nextStepTaken },
   ];
 
   return (

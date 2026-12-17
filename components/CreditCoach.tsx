@@ -2,17 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { ActionPlan } from "@/components/ActionPlan";
+import { AnalyticsDrawer } from "@/components/AnalyticsDrawer";
 import { DiagnosisHeader } from "@/components/DiagnosisHeader";
 import { PayoffSection } from "@/components/PayoffSection";
 import { ProfileBar } from "@/components/ProfileBar";
-import { TelemetryDrawer } from "@/components/TelemetryDrawer";
-import { GenesisPlan, GuardrailState } from "@/components/TrackStates";
+import { GuardrailView, StarterPlan } from "@/components/StageViews";
+import { useAnalytics } from "@/context/AnalyticsContext";
 import { useScoreState } from "@/context/ScoreContext";
-import { useTelemetry } from "@/context/TelemetryContext";
 
-export function ScoreWorkbench() {
-  const { mode } = useScoreState();
-  const { events } = useTelemetry();
+export function CreditCoach() {
+  const { creditStage } = useScoreState();
+  const { events } = useAnalytics();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export function ScoreWorkbench() {
             onClick={() => setDrawerOpen(true)}
             className="rounded-full border border-zinc-800 px-3 py-1 font-mono text-xs text-zinc-300 hover:border-lime-300 hover:text-lime-300"
           >
-            Telemetry ({events.length})
+            Analytics ({events.length})
           </button>
         </div>
       </header>
@@ -48,16 +48,15 @@ export function ScoreWorkbench() {
         <ProfileBar />
         <DiagnosisHeader />
 
-        {mode.track === "STABILIZE" && <GuardrailState />}
-        {mode.track === "ESTABLISH" && <GenesisPlan />}
-        {(mode.track === "OPTIMIZE" || mode.track === "RECOVER") && (
-          <ActionPlan />
-        )}
+        {creditStage.stage === "GUARDRAIL" && <GuardrailView />}
+        {creditStage.stage === "STARTER" && <StarterPlan />}
+        {(creditStage.stage === "OPTIMIZE" ||
+          creditStage.stage === "RECOVER") && <ActionPlan />}
 
         <PayoffSection />
       </main>
 
-      <TelemetryDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <AnalyticsDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
     </div>
   );
 }

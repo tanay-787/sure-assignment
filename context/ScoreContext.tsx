@@ -10,19 +10,20 @@ import {
   useState,
 } from "react";
 import {
+  assessProfile,
   computePaydownPlan,
+  CreditAssessment,
   DisputeReason,
   evaluateLoanSavings,
   LoanSavingsUnlock,
   PaydownPlan,
   projectScore,
   ScoreProjection,
-  triageProfile,
-  TriageResult,
   UserCreditProfile,
 } from "@/lib/credit-engine";
 import {
   createInitialMachineState,
+  CreditStage,
   patchProfile,
   PlanToggleItem,
   resolveGuardrail,
@@ -30,19 +31,18 @@ import {
   selectPreset,
   setTargetUtilization,
   toggleDisputeReason,
-  toggleGenesisStep,
   togglePlanItem,
+  toggleStarterStep,
   toSimulationControls,
-  TrackState,
   TransitionOutcome,
 } from "@/lib/score-machine";
-import { useTelemetry } from "./TelemetryContext";
+import { useAnalytics } from "./AnalyticsContext";
 
 interface ScoreStateContextValue {
   profile: UserCreditProfile;
-  mode: TrackState;
+  creditStage: CreditStage;
   today: Date;
-  triage: TriageResult;
+  assessment: CreditAssessment;
   paydown: PaydownPlan;
   projection: ScoreProjection;
   loanSavings: LoanSavingsUnlock | null;
@@ -55,14 +55,14 @@ interface ScoreActionsContextValue {
   setTargetUtilization: (pct: number) => void;
   togglePlanItem: (item: PlanToggleItem) => void;
   toggleDisputeReason: (reason: DisputeReason) => void;
-  toggleGenesisStep: (stepId: string) => void;
+  toggleStarterStep: (stepId: string) => void;
 }
 
 const ScoreStateContext = createContext<ScoreStateContextValue | null>(null);
 const ScoreActionsContext = createContext<ScoreActionsContextValue | null>(null);
 
 export function ScoreProvider({ children }: { children: ReactNode }) {
-  const { trackBatch } = useTelemetry();
+  const { trackBatch } = useAnalytics();
   const [machineState, setMachineState] = useState<ScoreMachineState>(() =>
     createInitialMachineState()
   );
@@ -92,36 +92,36 @@ export function ScoreProvider({ children }: { children: ReactNode }) {
         applyTransition((s) => togglePlanItem(s, item)),
       toggleDisputeReason: (reason) =>
         applyTransition((s) => toggleDisputeReason(s, reason)),
-      toggleGenesisStep: (stepId) =>
-        applyTransition((s) => toggleGenesisStep(s, stepId)),
+      toggleStarterStep: (stepId) =>
+        applyTransition((s) => toggleStarterStep(s, stepId)),
     }),
     [applyTransition]
   );
 
-  const { profile, mode } = machineState;
+  const { profile, creditStage } = machineState;
 
   const stateValue = useMemo<ScoreStateContextValue>(() => {
-    const triage = triageProfile(profile);
-    const controls = toSimulationControls(mode);
+    const assessment = assessProfile(profile);
+    const controls = toSimulationControls(creditStage);
     const targetPct =
-      mode.track === "OPTIMIZE" || mode.track === "RECOVER"
-        ? mode.plan.targetUtilizationPct
+      creditStage.stage === "OPTIMIZE" || creditStage.stage === "RECOVER"
+        ? creditStage.plan.targetUtilizationPct
         : 9;
     const paydown = computePaydownPlan(profile, targetPct, today);
-    const projection = projectScore(profile, controls, mode.track);
+    const projection = projectScore(profile, controls, creditStage.stage);
     const midScore = Math.round((projection.minScore + projection.maxScore) / 2);
     const loanSavings = evaluateLoanSavings(profile, midScore);
 
     return {
       profile,
-      mode,
+      creditStage,
       today,
-      triage,
+      assessment,
       paydown,
       projection,
       loanSavings,
     };
-  }, [profile, mode, today]);
+  }, [profile, creditStage, today]);
 
   return (
     <ScoreStateContext.Provider value={stateValue}>

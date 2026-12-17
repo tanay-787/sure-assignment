@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  assessProfile,
   computePaydownPlan,
   evaluateLoanSavings,
   getNextRbiCutoff,
   PRESET_PROFILES,
   projectScore,
-  triageProfile,
 } from "./credit-engine.ts";
 
 test("getNextRbiCutoff returns 9, 16, 23, or month-end and rolls to next month", () => {
@@ -17,15 +17,15 @@ test("getNextRbiCutoff returns 9, 16, 23, or month-end and rolls to next month",
   assert.equal(febRoll.getDate(), 28);
 });
 
-test("triageProfile routes each preset to its expected track", () => {
-  assert.equal(triageProfile(PRESET_PROFILES[0]).track, "OPTIMIZE");
-  assert.equal(triageProfile(PRESET_PROFILES[1]).track, "RECOVER");
-  assert.equal(triageProfile(PRESET_PROFILES[2]).track, "ESTABLISH");
-  assert.equal(triageProfile(PRESET_PROFILES[3]).track, "STABILIZE");
+test("assessProfile routes each preset to its expected stage", () => {
+  assert.equal(assessProfile(PRESET_PROFILES[0]).stage, "OPTIMIZE");
+  assert.equal(assessProfile(PRESET_PROFILES[1]).stage, "RECOVER");
+  assert.equal(assessProfile(PRESET_PROFILES[2]).stage, "STARTER");
+  assert.equal(assessProfile(PRESET_PROFILES[3]).stage, "GUARDRAIL");
 });
 
 test("computePaydownPlan calculates exact prepay amount and flags 0% dormancy", () => {
-  const borrower = PRESET_PROFILES[0]; // 200k limit, 124k spend
+  const borrower = PRESET_PROFILES[0];
   const plan9 = computePaydownPlan(borrower, 9, new Date(2026, 11, 17));
   assert.equal(plan9.targetBalance, 18000);
   assert.equal(plan9.amountToPay, 106000);
@@ -35,7 +35,7 @@ test("computePaydownPlan calculates exact prepay amount and flags 0% dormancy", 
   assert.ok(plan0.warning !== null);
 });
 
-test("guardrail track freezes score projection at current score", () => {
+test("guardrail stage freezes score projection at current score", () => {
   const overdue = PRESET_PROFILES[3];
   const proj = projectScore(
     overdue,
@@ -46,9 +46,9 @@ test("guardrail track freezes score projection at current score", () => {
       commitDispute: true,
       commitInquiryFreeze: true,
       commitKeepOldestCard: true,
-      genesisStepIds: [],
+      starterStepIds: [],
     },
-    "STABILIZE"
+    "GUARDRAIL"
   );
   assert.equal(proj.minGain, 0);
   assert.equal(proj.maxGain, 0);

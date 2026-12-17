@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useAnalytics } from "@/context/AnalyticsContext";
 import { useScoreState } from "@/context/ScoreContext";
-import { useTelemetry } from "@/context/TelemetryContext";
 import {
   buildRepricingEmailDraft,
   formatInr,
@@ -10,9 +10,9 @@ import {
 } from "@/lib/credit-engine";
 
 export function PayoffSection() {
-  const { profile, mode, today, projection, paydown, loanSavings } =
+  const { profile, creditStage, today, projection, paydown, loanSavings } =
     useScoreState();
-  const { track } = useTelemetry();
+  const { track } = useAnalytics();
   const [copiedRepricing, setCopiedRepricing] = useState(false);
   const [senseiReply, setSenseiReply] = useState<string | null>(null);
 
@@ -41,14 +41,17 @@ export function PayoffSection() {
   refreshEstimateDate.setDate(refreshEstimateDate.getDate() + 5);
 
   const checkpoints: { date: string; text: string }[] = [];
-  if (mode.track === "ESTABLISH") {
+  if (creditStage.stage === "STARTER") {
     checkpoints.push(
       { date: "Week 1", text: "Open FD-backed secured card & set Auto-Pay" },
       { date: "Monthly", text: "Keep recurring spend between 1%–10% of limit" },
       { date: "Day 90+", text: "Check first generated bureau score in Sure" }
     );
-  } else if (mode.track === "OPTIMIZE" || mode.track === "RECOVER") {
-    const { plan } = mode;
+  } else if (
+    creditStage.stage === "OPTIMIZE" ||
+    creditStage.stage === "RECOVER"
+  ) {
+    const { plan } = creditStage;
     if (plan.commitUtilization && profile.cardLimit > 0) {
       checkpoints.push({
         date: formatShortDate(paydown.prepayByDate),
@@ -82,14 +85,14 @@ export function PayoffSection() {
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-6 border-b border-zinc-800 pb-6">
         <div>
           <p className="text-xs text-zinc-400">
-            {mode.track === "ESTABLISH"
+            {creditStage.stage === "STARTER"
               ? "Estimated First Score Range"
               : "Directional Score Projection"}
           </p>
           <p className="mt-1 text-3xl font-semibold tracking-tight text-white">
-            {mode.track === "STABILIZE" ? (
+            {creditStage.stage === "GUARDRAIL" ? (
               <span className="text-rose-300">Paused at {profile.score}</span>
-            ) : mode.track === "ESTABLISH" ? (
+            ) : creditStage.stage === "STARTER" ? (
               projection.minScore > 0 ? (
                 <>
                   <span className="text-zinc-500">No Score → </span>

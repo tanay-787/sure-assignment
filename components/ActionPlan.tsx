@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useAnalytics } from "@/context/AnalyticsContext";
 import { useScoreActions, useScoreState } from "@/context/ScoreContext";
-import { useTelemetry } from "@/context/TelemetryContext";
 import {
   buildDisputeDraft,
   DisputeReason,
@@ -16,17 +16,17 @@ const DISPUTE_OPTIONS: { id: DisputeReason; label: string }[] = [
 ];
 
 export function ActionPlan() {
-  const { profile, mode, paydown, today } = useScoreState();
+  const { profile, creditStage, paydown, today } = useScoreState();
   const { setTargetUtilization, togglePlanItem, toggleDisputeReason } =
     useScoreActions();
-  const { track } = useTelemetry();
+  const { track } = useAnalytics();
   const [copiedDispute, setCopiedDispute] = useState(false);
 
-  if (mode.track !== "OPTIMIZE" && mode.track !== "RECOVER") {
+  if (creditStage.stage !== "OPTIMIZE" && creditStage.stage !== "RECOVER") {
     return null;
   }
 
-  const { plan } = mode;
+  const { plan } = creditStage;
   const disputeDraft = buildDisputeDraft(plan.disputeReasons, today);
 
   function handleCopyDispute() {

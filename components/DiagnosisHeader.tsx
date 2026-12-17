@@ -1,15 +1,18 @@
 "use client";
 
 import { useScoreState } from "@/context/ScoreContext";
-import { TriageResult } from "@/lib/credit-engine";
+import { CreditAssessment } from "@/lib/credit-engine";
 
-const TRACK_LABELS: Record<TriageResult["track"], { text: string; tone: string }> = {
-  STABILIZE: {
-    text: "Stabilize · Clear Active Block",
+const STAGE_LABELS: Record<
+  CreditAssessment["stage"],
+  { text: string; tone: string }
+> = {
+  GUARDRAIL: {
+    text: "Guardrail · Clear Active Block",
     tone: "text-rose-300 border-rose-300/30 bg-rose-300/10",
   },
-  ESTABLISH: {
-    text: "Establish · Build First Score",
+  STARTER: {
+    text: "Starter · Build First Score",
     tone: "text-sky-300 border-sky-300/30 bg-sky-300/10",
   },
   RECOVER: {
@@ -29,8 +32,8 @@ const HEALTH_DOT: Record<"healthy" | "watch" | "drag", string> = {
 };
 
 export function DiagnosisHeader() {
-  const { profile, triage } = useScoreState();
-  const badge = TRACK_LABELS[triage.track];
+  const { profile, assessment } = useScoreState();
+  const badge = STAGE_LABELS[assessment.stage];
 
   return (
     <section className="border-b border-zinc-800 py-8">
@@ -53,15 +56,15 @@ export function DiagnosisHeader() {
       </div>
 
       <h1 className="mt-4 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-        {triage.verdictTitle}
+        {assessment.verdictTitle}
       </h1>
       <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-zinc-400">
-        {triage.verdictBody}
+        {assessment.verdictBody}
       </p>
 
       <div className="mt-4 text-xs font-mono text-zinc-300">
         <span className="text-zinc-500">PRIMARY BOTTLENECK: </span>
-        {triage.primaryDrag}
+        {assessment.primaryDrag}
       </div>
 
       <div className="mt-7 space-y-3 border-t border-zinc-800/80 pt-5">
@@ -69,7 +72,7 @@ export function DiagnosisHeader() {
           <span>Bureau Weight Attribution (Est. CIBIL Drivers)</span>
           <span>Status</span>
         </div>
-        {triage.pillars.map((pillar) => (
+        {assessment.pillars.map((pillar) => (
           <div
             key={pillar.id}
             className="flex flex-col justify-between gap-1 border-b border-zinc-900 pb-2.5 last:border-b-0 sm:flex-row sm:items-center"

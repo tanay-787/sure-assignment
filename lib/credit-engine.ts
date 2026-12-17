@@ -398,8 +398,11 @@ export function assessProfile(profile: UserCreditProfile): CreditAssessment {
         : 'an unresolved "Settled" loan status';
     return {
       stage: "GUARDRAIL",
-      verdictTitle: "Optimization paused — clear the active credit block first.",
-      verdictBody: `You currently have ${issue}. Bureau scoring weighs payment defaults (~30%) heavily enough that card utilization tweaks won't lift your score until this is resolved.`,
+      verdictTitle:
+        profile.activeOverdueAmount > 0
+          ? `One step unlocks your recovery plan — clearing the ${formatInr(profile.activeOverdueAmount)} overdue puts you back on track.`
+          : 'One step unlocks your recovery plan — closing the "Settled" account puts you back on track.',
+      verdictBody: `You currently have ${issue}. Because payment history carries ~30% weight, resolving this first lets the rest of your credit moves work effectively.`,
       primaryDrag: "Payment History (Active Overdue / Settled Tag)",
       pillars,
     };
@@ -408,9 +411,10 @@ export function assessProfile(profile: UserCreditProfile): CreditAssessment {
   if (stage === "STARTER") {
     return {
       stage: "STARTER",
-      verdictTitle: "No credit score yet — build your first ~740+ score in 90 days.",
+      verdictTitle:
+        "Start your credit journey cleanly — build your first ~740 score in 90 days with one secured card.",
       verdictBody:
-        "You don't have active cards or loans for bureaus to score yet. Instead of applying blindly (which adds hard rejections), start with one secured card and keep reported usage at 1%–10%.",
+        "Without existing credit history, regular card applications often trigger rejections. Starting with one FD-backed card and small Auto-Pay bills gives bureaus clean proof safely.",
       primaryDrag: "No Active Credit Accounts Yet",
       pillars,
     };
@@ -426,11 +430,14 @@ export function assessProfile(profile: UserCreditProfile): CreditAssessment {
 
     return {
       stage: "RECOVER",
-      verdictTitle: `Score ${profile.score} needs fast utilization relief + a clean 6-month streak.`,
+      verdictTitle:
+        utilPct > 30
+          ? `Your ${profile.score} score has room to recover — lowering card usage from ${utilPct}% toward 9% can help move you toward 750+.`
+          : `Your ${profile.score} score can rebuild steadily — checking report errors and keeping clean bills moves you toward 750+.`,
       verdictBody:
         utilPct > 30
-          ? `Lowering card utilization from ${utilPct}% to 1%–10% can lift your score within 1–2 weekly RBI reporting cycles, while past missed payments fade steadily over 6–12 months of on-time bills.`
-          : `With no current overdues, your fastest check is disputing any inaccurate entries (30-day RBI SLA) while sustaining an unbroken payment streak.`,
+          ? `Lowering card utilization can help earlier in the cycle, while clean on-time payments steadily outweigh past late payments over 6–12 billing cycles.`
+          : `With no current overdues, disputing any inaccurate entries (30-day RBI SLA) and sustaining on-time bills builds momentum over time.`,
       primaryDrag,
       pillars,
     };
@@ -447,8 +454,10 @@ export function assessProfile(profile: UserCreditProfile): CreditAssessment {
     stage: "OPTIMIZE",
     verdictTitle:
       utilPct > 30
-        ? `Why your credit utilization (${utilPct}%) may be holding back your ${profile.score} score.`
-        : `Your score (${profile.score}) is solid — keeping reported usage low helps preserve lending flexibility.`,
+        ? profile.hasHomeLoan
+          ? `You're close to lower home loan rates — lowering card usage from ${utilPct}% toward 9% can put your ${profile.score} score in range.`
+          : `A quick step for your ${profile.score} score — bringing card usage from ${utilPct}% toward 9% keeps you ready for better terms.`
+        : `Your ${profile.score} score is in good shape — keeping reported usage under 10% helps you qualify for top lending tiers.`,
     verdictBody:
       utilPct > 30
         ? `Payment discipline and credit utilization are two different dimensions of credit health. Paying on time protects the first; managing your reported balance before statement generation addresses the second.`

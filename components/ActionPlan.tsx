@@ -44,10 +44,10 @@ export function ActionPlan() {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">
-            Prioritized By Speed × Impact
+            Your Plan
           </p>
           <h2 className="mt-1 text-xl font-semibold text-white">
-            Your ranked moves (fastest first)
+            Start with these steps
           </h2>
         </div>
         <span className="font-mono text-xs text-zinc-400">
@@ -63,7 +63,7 @@ export function ActionPlan() {
               <div className="flex items-center gap-2.5">
                 <span className="font-mono text-xs text-lime-300">01</span>
                 <h3 className="text-base font-medium text-white">
-                  Pre-Statement Utilization Paydown
+                  Adjust your card balance before statement day
                 </h3>
               </div>
               <p className="mt-1 font-mono text-xs text-zinc-500">
@@ -163,7 +163,7 @@ export function ActionPlan() {
               <div className="flex items-center gap-2.5">
                 <span className="font-mono text-xs text-lime-300">02</span>
                 <h3 className="text-base font-medium text-white">
-                  Bureau Error & Guarantor Audit
+                  Check your report for errors or joint-loan drag
                 </h3>
               </div>
               <p className="mt-1 font-mono text-xs text-zinc-500">
@@ -239,7 +239,7 @@ export function ActionPlan() {
               <div className="flex items-center gap-2.5">
                 <span className="font-mono text-xs text-lime-300">03</span>
                 <h3 className="text-base font-medium text-white">
-                  90-Day Inquiry Freeze & Credit Age Guard
+                  Hold off on new applications and keep your oldest card
                 </h3>
               </div>
               <p className="mt-1 font-mono text-xs text-zinc-500">

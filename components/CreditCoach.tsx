@@ -39,7 +39,7 @@ export function CreditCoach() {
           >
             <span className="inline-block h-2 w-2 rounded-sm bg-lime-300" />
             <span className="font-mono text-zinc-400">Scenario:</span>
-            <span className="font-medium text-white">{profile.label}</span>
+            <span className="font-medium text-white">{profile.personName}</span>
             <span className="text-zinc-500">▾</span>
           </button>
 

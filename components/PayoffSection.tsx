@@ -193,9 +193,7 @@ export function PayoffSection() {
             )}
           </p>
           <p className="mt-1.5 text-xs text-zinc-400">
-            {creditStage.stage === "STARTER" && projection.minScore > 0
-              ? `*${projection.timelineLabel}`
-              : projection.timelineLabel}
+            {projection.timelineLabel}
           </p>
         </div>
 

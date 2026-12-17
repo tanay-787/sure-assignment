@@ -592,17 +592,17 @@ export function projectScore(
     if (hasLongerHabit) {
       timelineLabel =
         hasUtilSelected || hasDisputeSelected
-          ? "*Card usage & disputes update sooner; inquiry and streak gains build over months"
-          : "*Inquiry and repayment streak gains build steadily over 6–12 billing cycles";
+          ? "Card usage & disputes update sooner; inquiry and streak gains build over months"
+          : "Inquiry and repayment streak gains build steadily over 6–12 billing cycles";
     } else if (hasUtilSelected && hasDisputeSelected) {
       timelineLabel =
-        "*Card usage can reflect sooner; error disputes take up to 30 days under RBI rules";
+        "Card usage can reflect sooner; error disputes take up to 30 days under RBI rules";
     } else if (hasDisputeSelected) {
       timelineLabel =
-        "*Error corrections can take up to 30 days under RBI rules";
+        "Error corrections can take up to 30 days under RBI rules";
     } else {
       timelineLabel =
-        "*Actual bureau updates depend on issuer reporting & processing";
+        "Actual bureau updates depend on issuer reporting & processing";
     }
   }
 

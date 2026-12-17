@@ -203,7 +203,7 @@ export function ActionPlan() {
               return (
                 <label
                   key={opt.id}
-                  className="flex cursor-pointer items-center gap-2.5 text-xs text-zinc-200"
+                  className="flex cursor-pointer items-center gap-1.5 text-xs text-zinc-200"
                 >
                   <input
                     type="checkbox"
@@ -256,7 +256,7 @@ export function ActionPlan() {
           </div>
 
           <div className="mt-3 space-y-3 text-sm text-zinc-300">
-            <label className="flex cursor-pointer items-start gap-3">
+            <label className="flex cursor-pointer items-start gap-2">
               <input
                 type="checkbox"
                 checked={plan.commitInquiryFreeze}
@@ -272,7 +272,7 @@ export function ActionPlan() {
               </span>
             </label>
 
-            <label className="flex cursor-pointer items-start gap-3">
+            <label className="flex cursor-pointer items-start gap-2">
               <input
                 type="checkbox"
                 checked={plan.commitKeepOldestCard}

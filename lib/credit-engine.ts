@@ -579,16 +579,32 @@ export function projectScore(
   const minScore = Math.min(profile.score + minGain, ceiling - 10);
   const maxScore = Math.min(Math.max(minScore, profile.score + maxGain), ceiling);
 
-  const timelineLabel =
-    minGain === 0 && maxGain === 0
-      ? "Add steps above to see an estimated range"
-      : earliestDays <= 14
-        ? "*Estimate — actual bureau updates depend on issuer reporting & processing"
-        : earliestDays <= 30
-          ? "*Estimate — includes RBI's 30-day dispute resolution window"
-          : stage === "RECOVER"
-            ? "*Estimate — card usage adjusts faster; payment streaks build over 6–12 cycles"
-            : "*Estimate — depends on issuer reporting cadence and clean repayments";
+  const hasUtilSelected = controls.commitUtilization && profile.cardLimit > 0;
+  const hasDisputeSelected =
+    controls.commitDispute && controls.disputeReasons.length > 0;
+  const hasLongerHabit =
+    controls.commitInquiryFreeze ||
+    controls.commitKeepOldestCard ||
+    stage === "RECOVER";
+
+  let timelineLabel = "Add steps above to see an estimated range";
+  if (minGain > 0 || maxGain > 0) {
+    if (hasLongerHabit) {
+      timelineLabel =
+        hasUtilSelected || hasDisputeSelected
+          ? "*Estimate: card usage & disputes update sooner; inquiry and streak gains build over months"
+          : "*Estimate: inquiry and repayment streak gains build steadily over 6–12 billing cycles";
+    } else if (hasUtilSelected && hasDisputeSelected) {
+      timelineLabel =
+        "*Estimate: card usage can reflect sooner; error disputes take up to 30 days under RBI rules";
+    } else if (hasDisputeSelected) {
+      timelineLabel =
+        "*Estimate: error corrections can take up to 30 days under RBI rules";
+    } else {
+      timelineLabel =
+        "*Estimate: actual bureau updates depend on issuer reporting & processing";
+    }
+  }
 
   return {
     minScore,

@@ -14,6 +14,11 @@ import {
 test("selectPreset routes to stage and emits guardrail event when overdue", () => {
   const init = createInitialMachineState(PRESET_PROFILES[0]);
   assert.equal(init.creditStage.stage, "OPTIMIZE");
+  if (init.creditStage.stage === "OPTIMIZE") {
+    assert.equal(init.creditStage.plan.commitUtilization, false);
+    assert.equal(init.creditStage.plan.commitInquiryFreeze, false);
+    assert.equal(init.creditStage.plan.disputeReasons.length, 0);
+  }
 
   const { state, events } = selectPreset(init, PRESET_PROFILES[3]);
   assert.equal(state.creditStage.stage, "GUARDRAIL");

@@ -43,18 +43,15 @@ export interface TransitionOutcome {
   events: EmittedEvent[];
 }
 
-const DEFAULT_STARTER_STEPS = ["secured-card", "small-autopay"];
+const DEFAULT_STARTER_STEPS: string[] = [];
 
-function defaultOptimizePlan(profile: UserCreditProfile): OptimizePlan {
-  const utilRatio =
-    profile.cardLimit > 0 ? profile.cardSpend / profile.cardLimit : 0;
+function defaultOptimizePlan(): OptimizePlan {
   return {
     targetUtilizationPct: 9,
-    commitUtilization: utilRatio > 0.1,
-    disputeReasons:
-      profile.id === "card-heavy-recovery" ? ["CLOSED_STILL_OPEN"] : [],
-    commitDispute: profile.id === "card-heavy-recovery",
-    commitInquiryFreeze: profile.recentInquiries >= 2,
+    commitUtilization: false,
+    disputeReasons: [],
+    commitDispute: false,
+    commitInquiryFreeze: false,
     commitKeepOldestCard: false,
   };
 }
@@ -95,7 +92,7 @@ export function resolveStageState(
   const plan =
     prevStage && isOptimizeLike(prevStage)
       ? prevStage.plan
-      : defaultOptimizePlan(profile);
+      : defaultOptimizePlan();
 
   return { stage, plan };
 }

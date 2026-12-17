@@ -167,18 +167,20 @@ export function PayoffSection() {
               ) : (
                 <span className="text-zinc-400">No Score → Pending plan</span>
               )
-            ) : (
+            ) : projection.maxGain > 0 ? (
               <>
                 <span className="text-zinc-400">{profile.score} → </span>
                 <span className="text-lime-300">
                   {projection.minScore}–{projection.maxScore}
                 </span>
-                {projection.maxGain > 0 && (
-                  <span className="ml-2 font-mono text-sm font-normal text-zinc-400">
-                    (+{projection.minGain} to +{projection.maxGain} pts)
-                  </span>
-                )}
+                <span className="ml-2 font-mono text-sm font-normal text-zinc-400">
+                  (+{projection.minGain} to +{projection.maxGain} pts)
+                </span>
               </>
+            ) : (
+              <span className="text-zinc-400">
+                {profile.score} → Pending plan
+              </span>
             )}
           </p>
           <p className="mt-1.5 text-xs text-zinc-400">

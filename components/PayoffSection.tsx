@@ -149,8 +149,8 @@ export function PayoffSection() {
         Projected Outcome & Next Steps
       </p>
 
-      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-6 border-b border-zinc-800 pb-6">
-        <div>
+      <div className="mt-4 space-y-6 border-b border-zinc-800 pb-6">
+        <div className="text-left">
           <p className="text-xs text-zinc-400">
             {creditStage.stage === "GUARDRAIL"
               ? "Current Score"
@@ -200,7 +200,7 @@ export function PayoffSection() {
         </div>
 
         {loanSavings && (
-          <div className="sm:text-right">
+          <div className="border-t border-zinc-900 pt-5 text-right">
             <p className="text-xs text-zinc-400">
               {loanSavings.unlocked
                 ? "Home Loan Savings"

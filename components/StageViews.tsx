@@ -85,7 +85,7 @@ export function StarterPlan() {
                 type="checkbox"
                 checked={checked}
                 onChange={() => toggleStarterStep(step.id)}
-                className="mt-1 h-4 w-4 accent-lime-300"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-lime-300"
               />
               <div className="flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">

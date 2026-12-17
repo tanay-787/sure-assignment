@@ -209,7 +209,7 @@ export function ActionPlan() {
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleDisputeReason(opt.id)}
-                    className="h-3.5 w-3.5 accent-lime-300"
+                    className="h-3.5 w-3.5 shrink-0 accent-lime-300"
                   />
                   <span>{opt.label}</span>
                 </label>
@@ -261,7 +261,7 @@ export function ActionPlan() {
                 type="checkbox"
                 checked={plan.commitInquiryFreeze}
                 onChange={() => togglePlanItem("commitInquiryFreeze")}
-                className="mt-1 h-4 w-4 accent-lime-300"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-lime-300"
               />
               <span>
                 Pause new card/BNPL applications for 90 days (you currently have{" "}
@@ -277,7 +277,7 @@ export function ActionPlan() {
                 type="checkbox"
                 checked={plan.commitKeepOldestCard}
                 onChange={() => togglePlanItem("commitKeepOldestCard")}
-                className="mt-1 h-4 w-4 accent-lime-300"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-lime-300"
               />
               <span>
                 Keep oldest zero-fee card open ({profile.oldestAccountYears} yrs

@@ -201,7 +201,11 @@ export function PayoffSection() {
 
         {loanSavings && (
           <div className="sm:text-right">
-            <p className="text-xs text-zinc-400">Home Loan Savings</p>
+            <p className="text-xs text-zinc-400">
+              {loanSavings.unlocked
+                ? "Home Loan Savings"
+                : "Current Home Loan"}
+            </p>
             {loanSavings.unlocked ? (
               <>
                 <p className="mt-1 text-2xl font-semibold text-lime-300">
@@ -215,11 +219,15 @@ export function PayoffSection() {
                 </p>
               </>
             ) : (
-              <p className="mt-1 text-sm text-zinc-400">
-                Currently {loanSavings.currentRate}% on{" "}
-                {formatInr(profile.loanPrincipal)} — crossing 760+ / 800+ could
-                lower your spread.
-              </p>
+              <>
+                <p className="mt-1 text-2xl font-semibold text-white">
+                  {loanSavings.currentRate}%
+                </p>
+                <p className="mt-1 font-mono text-xs text-zinc-400">
+                  {formatInr(loanSavings.monthlyEmiCurrent)}/mo EMI on{" "}
+                  {formatInr(profile.loanPrincipal)}
+                </p>
+              </>
             )}
           </div>
         )}

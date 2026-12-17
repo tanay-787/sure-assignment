@@ -85,7 +85,7 @@ export function ActionPlan() {
           </div>
 
           {profile.cardLimit > 0 ? (
-            <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 border-l-2 border-lime-300/60 pl-4 text-xs sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 border-l-2 border-lime-300/60 pl-4 text-xs sm:grid-cols-3">
               <div>
                 <div className="text-zinc-500">Current balance</div>
                 <div className="mt-0.5 font-mono text-sm text-zinc-200">
@@ -93,7 +93,11 @@ export function ActionPlan() {
                 </div>
               </div>
               <div>
-                <div className="text-zinc-500">Advance payment</div>
+                <div className="text-zinc-500">
+                  {paydown.amountToPay > 0
+                    ? `Pay by ${formatShortDate(paydown.prepayByDate)}`
+                    : "Advance payment"}
+                </div>
                 <div className="mt-0.5 font-mono text-sm font-semibold text-lime-300">
                   {paydown.amountToPay > 0
                     ? `−${formatInr(paydown.amountToPay)}`
@@ -101,17 +105,11 @@ export function ActionPlan() {
                 </div>
               </div>
               <div>
-                <div className="text-zinc-500">Target statement</div>
+                <div className="text-zinc-500">
+                  {formatShortDate(paydown.statementDate)} statement
+                </div>
                 <div className="mt-0.5 font-mono text-sm font-semibold text-white">
                   {formatInr(paydown.targetBalance)} ({paydown.targetPct}%)
-                </div>
-              </div>
-              <div>
-                <div className="text-zinc-500">Liquidity check</div>
-                <div className="mt-0.5 text-xs text-zinc-300">
-                  {paydown.amountToPay > 0
-                    ? "Only if cashflow permits"
-                    : "Already within target"}
                 </div>
               </div>
             </div>
@@ -142,11 +140,17 @@ export function ActionPlan() {
                 className="mt-2 w-full accent-lime-300"
               />
               <div className="mt-1 flex justify-between font-mono text-[11px] text-zinc-500">
-                <span>0% (unnecessary)</span>
-                <span>9% (good target)</span>
-                <span>30% (manageable)</span>
+                <span>0%</span>
+                <span>10%</span>
+                <span>30%</span>
                 <span>60%</span>
               </div>
+              {paydown.amountToPay > 0 && (
+                <p className="mt-2.5 text-xs text-zinc-500">
+                  Only pay early if it doesn&apos;t strain your emergency
+                  liquidity.
+                </p>
+              )}
             </div>
           )}
 

@@ -58,8 +58,8 @@ export function ActionPlan() {
       <div className="mt-6 divide-y divide-zinc-800/80 border-t border-zinc-800/80">
         {/* Move 1: Pre-statement utilization */}
         <div className="py-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2.5">
                 <span className="font-mono text-xs text-lime-300">01</span>
                 <h3 className="text-base font-medium text-white">
@@ -74,7 +74,7 @@ export function ActionPlan() {
             <button
               type="button"
               onClick={() => togglePlanItem("commitUtilization")}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 plan.commitUtilization
                   ? "bg-lime-300 text-zinc-950"
                   : "border border-zinc-700 text-zinc-300 hover:border-zinc-500"
@@ -159,8 +159,8 @@ export function ActionPlan() {
 
         {/* Move 2: Bureau error & guarantor audit */}
         <div className="py-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2.5">
                 <span className="font-mono text-xs text-lime-300">02</span>
                 <h3 className="text-base font-medium text-white">
@@ -176,7 +176,7 @@ export function ActionPlan() {
               type="button"
               onClick={() => togglePlanItem("commitDispute")}
               disabled={plan.disputeReasons.length === 0}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                 plan.commitDispute && plan.disputeReasons.length > 0
                   ? "bg-lime-300 text-zinc-950"
                   : "border border-zinc-700 text-zinc-300 hover:border-zinc-500"

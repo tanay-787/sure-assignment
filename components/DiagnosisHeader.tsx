@@ -31,11 +31,25 @@ const STAGE_LABELS: Record<
   },
 };
 
+function formatOrdinal(day: number): string {
+  if (day >= 11 && day <= 13) return `${day}th`;
+  switch (day % 10) {
+    case 1:
+      return `${day}st`;
+    case 2:
+      return `${day}nd`;
+    case 3:
+      return `${day}rd`;
+    default:
+      return `${day}th`;
+  }
+}
+
 export function DiagnosisHeader() {
   const { profile, creditStage, assessment, paydown } = useScoreState();
   const badge = STAGE_LABELS[assessment.stage];
   const utilPct = getUtilizationPct(profile);
-  const showUtilizationMath =
+  const showUtilizationStory =
     (creditStage.stage === "OPTIMIZE" || creditStage.stage === "RECOVER") &&
     profile.cardLimit > 0 &&
     (utilPct > 10 || creditStage.plan.commitUtilization);
@@ -67,65 +81,65 @@ export function DiagnosisHeader() {
         {assessment.verdictBody}
       </p>
 
-      {/* Main Factor Math Breakdown */}
+      {/* Human-term explanation + visual math for the #1 bottleneck */}
       <div className="mt-7 border-t border-zinc-800/80 pt-5">
         {creditStage.stage === "GUARDRAIL" && (
-          <div>
+          <div className="space-y-2">
             <p className="font-mono text-xs uppercase tracking-wider text-rose-300">
-              Why This Blocks Everything Else
+              Why This Comes First
             </p>
-            <div className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2 font-mono text-sm">
-              <div>
-                <span className="text-zinc-500">Payment weight: </span>
-                <strong className="text-white">~30%</strong>
-              </div>
-              <div>
-                <span className="text-zinc-500">Active block: </span>
-                <strong className="text-rose-300">
-                  {creditStage.blocker === "OVERDUE"
-                    ? `${formatInr(profile.activeOverdueAmount)} overdue`
-                    : '"Settled" status'}
-                </strong>
-              </div>
-              <div>
-                <span className="text-zinc-500">Card optimization: </span>
-                <strong className="text-zinc-400">Locked until cleared</strong>
-              </div>
-            </div>
+            <p className="max-w-2xl text-sm leading-relaxed text-zinc-300">
+              On-time repayment is the foundation of your score (~30% weight).
+              As long as{" "}
+              <strong className="text-white">
+                {creditStage.blocker === "OVERDUE"
+                  ? `${formatInr(profile.activeOverdueAmount)} is overdue`
+                  : 'a "Settled" tag remains open'}
+              </strong>
+              , lowering credit card spend won&apos;t move the needle—clearing
+              this single blocker first is what unlocks the rest of your plan.
+            </p>
           </div>
         )}
 
         {creditStage.stage === "STARTER" && (
-          <div>
+          <div className="space-y-2">
             <p className="font-mono text-xs uppercase tracking-wider text-sky-300">
-              The 0 → 740 Formula
+              How Your First Score Gets Built
             </p>
-            <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2 font-mono text-sm text-zinc-200">
-              <span>1 Secured Card (₹15k–₹25k FD)</span>
-              <span className="text-zinc-600">+</span>
-              <span>1%–10% Auto-Pay Bill</span>
-              <span className="text-zinc-600">×</span>
-              <span>90 Days</span>
-              <span className="text-zinc-600">=</span>
-              <strong className="text-lime-300">First ~730–750 Score</strong>
-            </div>
+            <p className="max-w-2xl text-sm leading-relaxed text-zinc-300">
+              Bureaus can&apos;t score what they can&apos;t see—and applying for
+              regular cards with zero history usually leads to rejections. An{" "}
+              <strong className="text-white">FD-backed secured card</strong>{" "}
+              approves guaranteed; put one small bill (1%–10% of your limit) on{" "}
+              <strong className="text-white">Auto-Pay</strong> and bureaus get
+              90 days of clean proof to generate your first{" "}
+              <strong className="text-lime-300">~730–750 score</strong>.
+            </p>
           </div>
         )}
 
-        {showUtilizationMath && (
+        {showUtilizationStory && (
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-              <span className="uppercase tracking-wider text-zinc-500">
-                Main Factor Math · Credit Exposure (~25% Weight)
-              </span>
-              <span className="text-zinc-400">
-                {formatInr(profile.cardSpend)} / {formatInr(profile.cardLimit)} (
-                {utilPct}%)
-              </span>
-            </div>
+            <p className="font-mono text-xs uppercase tracking-wider text-zinc-500">
+              Why Your Statement Date Matters (~25% Score Weight)
+            </p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-300">
+              Even if you pay in full on your due date, banks snapshot your
+              balance on your{" "}
+              <strong className="text-white">
+                statement date ({formatOrdinal(profile.statementDay)})
+              </strong>
+              . At{" "}
+              <strong className="text-white">
+                {formatInr(profile.cardSpend)} ({utilPct}%)
+              </strong>{" "}
+              of your {formatInr(profile.cardLimit)} limit, bureaus read that as
+              heavy credit reliance.
+            </p>
 
             {/* Visual utilization bar with 10% ideal & 30% ceiling markers */}
-            <div className="relative mt-3 h-2.5 w-full overflow-hidden rounded-full bg-zinc-900">
+            <div className="relative mt-4 h-2.5 w-full overflow-hidden rounded-full bg-zinc-900">
               <div
                 className={`h-full transition-all ${
                   utilPct > 30
@@ -147,67 +161,63 @@ export function DiagnosisHeader() {
             </div>
 
             <div className="mt-1.5 flex justify-between font-mono text-[11px] text-zinc-500">
-              <span>0%</span>
-              <span className="text-lime-300/80">10% ideal</span>
+              <span>0% (looks unused)</span>
+              <span className="text-lime-300/80">1%–10% sweet spot</span>
               <span>30% safe ceiling</span>
               <span>100%</span>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2 font-mono text-sm">
-              <div>
-                <span className="text-zinc-500">Reported now: </span>
-                <strong className="text-white">
-                  {formatInr(profile.cardSpend)} ({utilPct}%)
-                </strong>
-              </div>
-              <span className="text-zinc-600">−</span>
-              <div>
-                <span className="text-zinc-500">
-                  Target ({paydown.targetPct}%):{" "}
-                </span>
+            {paydown.amountToPay > 0 ? (
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-zinc-300">
+                Paying{" "}
                 <strong className="text-lime-300">
-                  {formatInr(paydown.targetBalance)}
-                </strong>
-              </div>
-              <span className="text-zinc-600">=</span>
-              <div>
-                <span className="text-zinc-500">
-                  Pay before {formatShortDate(paydown.prepayByDate)}:{" "}
-                </span>
+                  {formatInr(paydown.amountToPay)} by{" "}
+                  {formatShortDate(paydown.prepayByDate)}
+                </strong>{" "}
+                (3 days early) leaves{" "}
                 <strong className="text-white">
-                  {formatInr(paydown.amountToPay)}
-                </strong>
-              </div>
-            </div>
+                  {formatInr(paydown.targetBalance)} ({paydown.targetPct}%)
+                </strong>{" "}
+                on your statement—proving active usage without looking
+                credit-hungry ahead of the{" "}
+                <strong className="text-white">
+                  {formatShortDate(paydown.nextRbiCutoff)}
+                </strong>{" "}
+                weekly bureau snapshot.
+              </p>
+            ) : (
+              <p className="mt-4 text-sm text-lime-300">
+                Your current {utilPct}% balance is already within your{" "}
+                {paydown.targetPct}% target for the next{" "}
+                {formatShortDate(paydown.nextRbiCutoff)} bureau snapshot.
+              </p>
+            )}
           </div>
         )}
 
         {(creditStage.stage === "OPTIMIZE" || creditStage.stage === "RECOVER") &&
-          !showUtilizationMath && (
-            <div>
+          !showUtilizationStory && (
+            <div className="space-y-2">
               <p className="font-mono text-xs uppercase tracking-wider text-amber-300">
-                Main Factor Math · Inquiries (~20%) & History (~30%)
+                Why Pausing Applications & Keeping Streaks Clean Works
               </p>
-              <div className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2 font-mono text-sm">
-                <div>
-                  <span className="text-zinc-500">Recent inquiries: </span>
-                  <strong className="text-white">
-                    {profile.recentInquiries} in 6 mos
-                  </strong>
-                </div>
-                <div>
-                  <span className="text-zinc-500">Oldest account: </span>
-                  <strong className="text-white">
-                    {profile.oldestAccountYears} yrs
-                  </strong>
-                </div>
-                <div>
-                  <span className="text-zinc-500">Recovery cadence: </span>
-                  <strong className="text-lime-300">
-                    6–12 clean billing cycles
-                  </strong>
-                </div>
-              </div>
+              <p className="max-w-2xl text-sm leading-relaxed text-zinc-300">
+                Every loan or card application leaves a{" "}
+                <strong className="text-white">hard inquiry</strong> (~20% of
+                your score). With{" "}
+                <strong className="text-white">
+                  {profile.recentInquiries} pull
+                  {profile.recentInquiries === 1 ? "" : "s"} in 6 months
+                </strong>{" "}
+                and a{" "}
+                <strong className="text-white">
+                  {profile.oldestAccountYears}-year
+                </strong>{" "}
+                oldest account, pausing new applications lets those pulls cool
+                off while{" "}
+                <strong className="text-lime-300">6–12 on-time bills</strong>{" "}
+                steadily outweigh past late payments.
+              </p>
             </div>
           )}
       </div>

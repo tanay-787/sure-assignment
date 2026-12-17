@@ -12,24 +12,16 @@ export function GuardrailView() {
   return (
     <section className="border-b border-zinc-800 py-8">
       <p className="font-mono text-xs uppercase tracking-widest text-rose-300">
-        Guardrail · Prerequisite Before Optimization
+        Prerequisite Steps
       </p>
-      <h2 className="mt-2 text-xl font-semibold text-white">
-        Why we paused utilization sliders and point projections
+      <h2 className="mt-1 text-xl font-semibold text-white">
+        Two steps before score optimization can help
       </h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-400">
-        Payment history carries ~30% weight and overrides short-term card hacks.
-        Promising &ldquo;+35 points in 14 days&rdquo; while an account is{" "}
-        {creditStage.blocker === "OVERDUE"
-          ? `${formatInr(profile.activeOverdueAmount)} overdue`
-          : 'tagged as "Settled"'}
-        {" "}would be misleading.
-      </p>
 
-      <ol className="mt-6 space-y-4 border-l-2 border-rose-400/50 pl-5 text-sm">
+      <ol className="mt-5 space-y-4 border-l-2 border-rose-400/50 pl-5 text-sm">
         <li>
           <p className="font-medium text-zinc-100">
-            1. Clear the exact overdue / settlement gap
+            1. Clear the overdue or settlement balance
           </p>
           <p className="mt-0.5 text-zinc-400">
             {creditStage.blocker === "OVERDUE"
@@ -39,11 +31,11 @@ export function GuardrailView() {
         </li>
         <li>
           <p className="font-medium text-zinc-100">
-            2. Wait for the next weekly RBI bureau cycle (9th / 16th / 23rd / month-end)
+            2. Wait for the next RBI reporting cycle (9th / 16th / 23rd / month-end)
           </p>
           <p className="mt-0.5 text-zinc-400">
-            Once lenders report zero active overdue, return here to activate your
-            6–12 month recovery sequence.
+            Once the lender reports zero overdue dues, your recovery plan
+            unlocks cleanly.
           </p>
         </li>
       </ol>
@@ -73,18 +65,13 @@ export function StarterPlan() {
             Starter · 90-Day Credit Foundation
           </p>
           <h2 className="mt-1 text-xl font-semibold text-white">
-            Three steps to generate your first bureau score
+            Three steps to build your first score
           </h2>
         </div>
         <span className="font-mono text-xs text-zinc-500">
           {creditStage.starterStepIds.length}/{STARTER_STEPS.length} committed
         </span>
       </div>
-
-      <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-        Instead of a dead-end &ldquo;No Score Found&rdquo; screen, start with
-        one secured card and avoid rejection-driven inquiries.
-      </p>
 
       <div className="mt-6 divide-y divide-zinc-800/80 border-t border-zinc-800/80">
         {STARTER_STEPS.map((step, index) => {

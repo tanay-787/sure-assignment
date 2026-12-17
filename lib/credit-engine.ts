@@ -179,7 +179,7 @@ export const STARTER_STEPS = [
     id: "small-autopay",
     title: "Put 1 small recurring bill (1%–10% of limit) + enable Auto-Pay",
     detail:
-      "Spend ₹500–₹1,500/month on a phone/broadband bill. Never hit 0% dormancy and never miss a due date.",
+      "Spend ₹500–₹1,500/month on a phone/broadband bill. Keeping a small reported balance instead of ₹0 every month shows active usage without missed payments.",
     timeline: "Months 1–3",
   },
   {
@@ -558,14 +558,14 @@ export function projectScore(
 
   const timelineLabel =
     minGain === 0 && maxGain === 0
-      ? "Select at least 1 adjustment below to estimate directional range"
+      ? "Select at least 1 adjustment below to estimate a directional range"
       : earliestDays <= 14
-        ? "Indicative directional range — actual bureau updates depend on issuer reporting & processing"
+        ? "Actual bureau updates depend on issuer reporting & processing"
         : earliestDays <= 30
-          ? "Indicative range — includes RBI 30-day statutory dispute window"
+          ? "Includes RBI's 30-day statutory dispute resolution window"
           : stage === "RECOVER"
-            ? "Indicative range — utilization adjusts faster; payment streaks compound over 6–12 cycles"
-            : "Indicative range — depends on issuer reporting cadence and clean repayments";
+            ? "Card usage adjusts faster; payment streaks build over 6–12 cycles"
+            : "Depends on issuer reporting cadence and clean repayments";
 
   return {
     minScore,

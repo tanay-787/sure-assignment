@@ -200,7 +200,7 @@ export function PayoffSection() {
         </div>
 
         {loanSavings && (
-          <div className="border-t border-zinc-900 pt-5 text-right">
+          <div className="text-right">
             <p className="text-xs text-zinc-400">
               {loanSavings.unlocked
                 ? "Home Loan Savings"

@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { ScoreWorkbench } from "@/components/ScoreWorkbench";
+import { ScoreProvider } from "@/context/ScoreContext";
+import { TelemetryProvider } from "@/context/TelemetryContext";
 
 export default function Home() {
   return (
@@ -10,7 +12,11 @@ export default function Home() {
         </div>
       }
     >
-      <ScoreWorkbench />
+      <TelemetryProvider>
+        <ScoreProvider>
+          <ScoreWorkbench />
+        </ScoreProvider>
+      </TelemetryProvider>
     </Suspense>
   );
 }

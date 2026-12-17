@@ -1,19 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { PRESET_PROFILES, UserCreditProfile } from "@/lib/credit-engine";
+import { useScoreActions, useScoreState } from "@/context/ScoreContext";
+import { PRESET_PROFILES } from "@/lib/credit-engine";
 
-interface ProfileBarProps {
-  profile: UserCreditProfile;
-  onSelectPreset: (preset: UserCreditProfile) => void;
-  onUpdateProfile: (patch: Partial<UserCreditProfile>) => void;
-}
-
-export function ProfileBar({
-  profile,
-  onSelectPreset,
-  onUpdateProfile,
-}: ProfileBarProps) {
+export function ProfileBar() {
+  const { profile } = useScoreState();
+  const { selectPreset, updateProfile } = useScoreActions();
   const [editing, setEditing] = useState(false);
 
   return (
@@ -40,7 +33,7 @@ export function ProfileBar({
             <button
               key={preset.id}
               type="button"
-              onClick={() => onSelectPreset(preset)}
+              onClick={() => selectPreset(preset)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 active
                   ? "bg-lime-300 text-zinc-950"
@@ -60,7 +53,7 @@ export function ProfileBar({
             <select
               value={profile.hasScore ? "yes" : "no"}
               onChange={(e) =>
-                onUpdateProfile({
+                updateProfile({
                   hasScore: e.target.value === "yes",
                   score: e.target.value === "yes" ? profile.score || 720 : 0,
                 })
@@ -81,8 +74,11 @@ export function ProfileBar({
                 max={900}
                 value={profile.score}
                 onChange={(e) =>
-                  onUpdateProfile({
-                    score: Math.min(900, Math.max(300, Number(e.target.value) || 300)),
+                  updateProfile({
+                    score: Math.min(
+                      900,
+                      Math.max(300, Number(e.target.value) || 300)
+                    ),
                   })
                 }
                 className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
@@ -98,7 +94,9 @@ export function ProfileBar({
               step={10000}
               value={profile.cardLimit}
               onChange={(e) =>
-                onUpdateProfile({ cardLimit: Math.max(0, Number(e.target.value) || 0) })
+                updateProfile({
+                  cardLimit: Math.max(0, Number(e.target.value) || 0),
+                })
               }
               className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
             />
@@ -112,7 +110,9 @@ export function ProfileBar({
               step={5000}
               value={profile.cardSpend}
               onChange={(e) =>
-                onUpdateProfile({ cardSpend: Math.max(0, Number(e.target.value) || 0) })
+                updateProfile({
+                  cardSpend: Math.max(0, Number(e.target.value) || 0),
+                })
               }
               className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
             />
@@ -126,8 +126,11 @@ export function ProfileBar({
               max={28}
               value={profile.statementDay}
               onChange={(e) =>
-                onUpdateProfile({
-                  statementDay: Math.min(28, Math.max(1, Number(e.target.value) || 1)),
+                updateProfile({
+                  statementDay: Math.min(
+                    28,
+                    Math.max(1, Number(e.target.value) || 1)
+                  ),
                 })
               }
               className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
@@ -142,7 +145,7 @@ export function ProfileBar({
               max={20}
               value={profile.recentInquiries}
               onChange={(e) =>
-                onUpdateProfile({
+                updateProfile({
                   recentInquiries: Math.max(0, Number(e.target.value) || 0),
                 })
               }
@@ -158,12 +161,28 @@ export function ProfileBar({
               step={1000}
               value={profile.activeOverdueAmount}
               onChange={(e) =>
-                onUpdateProfile({
+                updateProfile({
                   activeOverdueAmount: Math.max(0, Number(e.target.value) || 0),
                 })
               }
               className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
             />
+          </label>
+
+          <label className="flex flex-col gap-1 text-xs text-zinc-400">
+            <span>&ldquo;Settled&rdquo; Tag on Report</span>
+            <select
+              value={profile.hasUnresolvedSettled ? "yes" : "no"}
+              onChange={(e) =>
+                updateProfile({
+                  hasUnresolvedSettled: e.target.value === "yes",
+                })
+              }
+              className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100 outline-none focus:border-lime-300"
+            >
+              <option value="no">No</option>
+              <option value="yes">Yes (Unresolved)</option>
+            </select>
           </label>
 
           <label className="flex flex-col gap-1 text-xs text-zinc-400">
@@ -175,7 +194,7 @@ export function ProfileBar({
               value={profile.loanPrincipal}
               onChange={(e) => {
                 const val = Math.max(0, Number(e.target.value) || 0);
-                onUpdateProfile({
+                updateProfile({
                   loanPrincipal: val,
                   hasHomeLoan: val > 0,
                   loanRate: profile.loanRate || 8.85,
@@ -196,7 +215,7 @@ export function ProfileBar({
                 step={0.05}
                 value={profile.loanRate}
                 onChange={(e) =>
-                  onUpdateProfile({
+                  updateProfile({
                     loanRate: Math.max(5, Number(e.target.value) || 8.5),
                   })
                 }

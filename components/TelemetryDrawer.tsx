@@ -1,23 +1,17 @@
 "use client";
 
-import { computeFunnelSummary, TelemetryEvent } from "@/lib/telemetry";
+import { useTelemetry } from "@/context/TelemetryContext";
 
 interface TelemetryDrawerProps {
   open: boolean;
-  events: TelemetryEvent[];
   onClose: () => void;
-  onReset: () => void;
 }
 
-export function TelemetryDrawer({
-  open,
-  events,
-  onClose,
-  onReset,
-}: TelemetryDrawerProps) {
+export function TelemetryDrawer({ open, onClose }: TelemetryDrawerProps) {
+  const { events, funnel, clearEvents } = useTelemetry();
+
   if (!open) return null;
 
-  const funnel = computeFunnelSummary(events);
   const steps = [
     { label: "1. Triaged", done: funnel.triaged },
     { label: "2. Simulated", done: funnel.simulated },
@@ -46,7 +40,6 @@ export function TelemetryDrawer({
           </button>
         </div>
 
-        {/* 4-Step Session Funnel */}
         <div className="mt-4 border-b border-zinc-800 pb-4">
           <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
             Session Activation Funnel
@@ -68,14 +61,13 @@ export function TelemetryDrawer({
           </div>
         </div>
 
-        {/* Event Stream */}
         <div className="mt-4 flex items-center justify-between">
           <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
             Captured Events ({events.length})
           </span>
           <button
             type="button"
-            onClick={onReset}
+            onClick={clearEvents}
             className="font-mono text-[11px] text-zinc-400 underline hover:text-white"
           >
             Clear log

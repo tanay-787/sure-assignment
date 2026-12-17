@@ -1,9 +1,7 @@
-import { TriageResult, UserCreditProfile } from "@/lib/credit-engine";
+"use client";
 
-interface DiagnosisHeaderProps {
-  profile: UserCreditProfile;
-  triage: TriageResult;
-}
+import { useScoreState } from "@/context/ScoreContext";
+import { TriageResult } from "@/lib/credit-engine";
 
 const TRACK_LABELS: Record<TriageResult["track"], { text: string; tone: string }> = {
   OPTIMIZE: {
@@ -30,7 +28,8 @@ const HEALTH_DOT: Record<"healthy" | "watch" | "drag", string> = {
   drag: "bg-rose-400",
 };
 
-export function DiagnosisHeader({ profile, triage }: DiagnosisHeaderProps) {
+export function DiagnosisHeader() {
+  const { profile, triage } = useScoreState();
   const badge = TRACK_LABELS[triage.track];
 
   return (
@@ -65,7 +64,6 @@ export function DiagnosisHeader({ profile, triage }: DiagnosisHeaderProps) {
         {triage.primaryDrag}
       </div>
 
-      {/* 4 CIBIL Weight Attribution Rows — editorial list, no box grid */}
       <div className="mt-7 space-y-3 border-t border-zinc-800/80 pt-5">
         <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-zinc-500">
           <span>Bureau Weight Attribution (Est. CIBIL Drivers)</span>

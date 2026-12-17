@@ -1,18 +1,14 @@
-import {
-  formatInr,
-  GENESIS_STEPS,
-  UserCreditProfile,
-} from "@/lib/credit-engine";
+"use client";
 
-interface GuardrailStateProps {
-  profile: UserCreditProfile;
-  onClearToSimulate: () => void;
-}
+import { useScoreActions, useScoreState } from "@/context/ScoreContext";
+import { formatInr, GENESIS_STEPS } from "@/lib/credit-engine";
 
-export function GuardrailState({
-  profile,
-  onClearToSimulate,
-}: GuardrailStateProps) {
+export function GuardrailState() {
+  const { profile, mode } = useScoreState();
+  const { resolveGuardrail } = useScoreActions();
+
+  if (mode.track !== "GUARDRAIL") return null;
+
   return (
     <section className="border-b border-zinc-800 py-8">
       <p className="font-mono text-xs uppercase tracking-widest text-rose-300">
@@ -24,7 +20,7 @@ export function GuardrailState({
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-400">
         Payment history carries ~30% weight and overrides short-term card hacks.
         Promising &ldquo;+35 points in 14 days&rdquo; while an account is{" "}
-        {profile.activeOverdueAmount > 0
+        {mode.blocker === "OVERDUE"
           ? `${formatInr(profile.activeOverdueAmount)} overdue`
           : 'tagged as "Settled"'}
         {" "}would be misleading.
@@ -36,7 +32,7 @@ export function GuardrailState({
             1. Clear the exact overdue / settlement gap
           </p>
           <p className="mt-0.5 text-zinc-400">
-            {profile.activeOverdueAmount > 0
+            {mode.blocker === "OVERDUE"
               ? `Pay ${formatInr(profile.activeOverdueAmount)} directly to the lender and keep the payment receipt.`
               : 'Pay the remaining waived balance to convert "Settled" into a "Closed" status and collect a No Objection Certificate (NOC).'}
           </p>
@@ -54,7 +50,7 @@ export function GuardrailState({
 
       <button
         type="button"
-        onClick={onClearToSimulate}
+        onClick={resolveGuardrail}
         className="mt-6 rounded-full border border-zinc-700 px-4 py-2 text-xs font-medium text-zinc-200 hover:border-lime-300 hover:text-lime-300"
       >
         Simulate after clearing overdue →
@@ -63,15 +59,12 @@ export function GuardrailState({
   );
 }
 
-interface GenesisPlanProps {
-  selectedStepIds: string[];
-  onToggleStep: (stepId: string) => void;
-}
+export function GenesisPlan() {
+  const { mode } = useScoreState();
+  const { toggleGenesisStep } = useScoreActions();
 
-export function GenesisPlan({
-  selectedStepIds,
-  onToggleStep,
-}: GenesisPlanProps) {
+  if (mode.track !== "GENESIS") return null;
+
   return (
     <section className="border-b border-zinc-800 py-8">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -84,7 +77,7 @@ export function GenesisPlan({
           </h2>
         </div>
         <span className="font-mono text-xs text-zinc-500">
-          {selectedStepIds.length}/{GENESIS_STEPS.length} committed
+          {mode.committedStepIds.length}/{GENESIS_STEPS.length} committed
         </span>
       </div>
 
@@ -95,7 +88,7 @@ export function GenesisPlan({
 
       <div className="mt-6 divide-y divide-zinc-800/80 border-t border-zinc-800/80">
         {GENESIS_STEPS.map((step, index) => {
-          const checked = selectedStepIds.includes(step.id);
+          const checked = mode.committedStepIds.includes(step.id);
           return (
             <label
               key={step.id}
@@ -104,7 +97,7 @@ export function GenesisPlan({
               <input
                 type="checkbox"
                 checked={checked}
-                onChange={() => onToggleStep(step.id)}
+                onChange={() => toggleGenesisStep(step.id)}
                 className="mt-1 h-4 w-4 accent-lime-300"
               />
               <div className="flex-1">

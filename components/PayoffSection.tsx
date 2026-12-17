@@ -1,41 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { useScoreState } from "@/context/ScoreContext";
+import { useTelemetry } from "@/context/TelemetryContext";
 import {
   buildRepricingEmailDraft,
   formatInr,
   formatShortDate,
-  LoanSavingsUnlock,
-  PaydownPlan,
-  ScoreProjection,
-  SimulationControls,
-  TrackId,
-  UserCreditProfile,
 } from "@/lib/credit-engine";
 
-interface PayoffSectionProps {
-  profile: UserCreditProfile;
-  track: TrackId;
-  projection: ScoreProjection;
-  paydown: PaydownPlan;
-  loanSavings: LoanSavingsUnlock | null;
-  controls: SimulationControls;
-  today: Date;
-  onCopyRepricing: () => void;
-  onAskSensei: (prompt: string) => void;
-}
-
-export function PayoffSection({
-  profile,
-  track,
-  projection,
-  paydown,
-  loanSavings,
-  controls,
-  today,
-  onCopyRepricing,
-  onAskSensei,
-}: PayoffSectionProps) {
+export function PayoffSection() {
+  const { profile, mode, today, projection, paydown, loanSavings } =
+    useScoreState();
+  const { track } = useTelemetry();
   const [copiedRepricing, setCopiedRepricing] = useState(false);
   const [senseiReply, setSenseiReply] = useState<string | null>(null);
 
@@ -48,27 +25,31 @@ export function PayoffSection({
     if (!repricingDraft) return;
     navigator.clipboard?.writeText(repricingDraft).catch(() => {});
     setCopiedRepricing(true);
-    onCopyRepricing();
+    track("repricing_draft_copied", {
+      lender: profile.lenderName || "bank",
+      potential_savings_inr: loanSavings?.lifetimeInterestSaved ?? 0,
+    });
     setTimeout(() => setCopiedRepricing(false), 2000);
   }
 
   function triggerSensei(prompt: string, reply: string) {
     setSenseiReply(reply);
-    onAskSensei(prompt);
+    track("sensei_prompt_opened", { prompt });
   }
 
   const refreshEstimateDate = new Date(paydown.nextRbiCutoff);
   refreshEstimateDate.setDate(refreshEstimateDate.getDate() + 5);
 
   const checkpoints: { date: string; text: string }[] = [];
-  if (track === "GENESIS") {
+  if (mode.track === "GENESIS") {
     checkpoints.push(
       { date: "Week 1", text: "Open FD-backed secured card & set Auto-Pay" },
       { date: "Monthly", text: "Keep recurring spend between 1%–10% of limit" },
       { date: "Day 90+", text: "Check first generated bureau score in Sure" }
     );
-  } else if (track !== "GUARDRAIL") {
-    if (controls.commitUtilization && profile.cardLimit > 0) {
+  } else if (mode.track === "OPTIMIZE" || mode.track === "RECOVERY") {
+    const { plan } = mode;
+    if (plan.commitUtilization && profile.cardLimit > 0) {
       checkpoints.push({
         date: formatShortDate(paydown.prepayByDate),
         text: `Pay ${formatInr(paydown.amountToPay)} before statement date`,
@@ -82,7 +63,7 @@ export function PayoffSection({
       date: formatShortDate(refreshEstimateDate),
       text: "Re-sync score in Sure to verify movement",
     });
-    if (controls.commitDispute && controls.disputeReasons.length > 0) {
+    if (plan.commitDispute && plan.disputeReasons.length > 0) {
       const slaDate = new Date(today);
       slaDate.setDate(slaDate.getDate() + 30);
       checkpoints.push({
@@ -101,14 +82,14 @@ export function PayoffSection({
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-6 border-b border-zinc-800 pb-6">
         <div>
           <p className="text-xs text-zinc-400">
-            {track === "GENESIS"
+            {mode.track === "GENESIS"
               ? "Estimated First Score Range"
               : "Directional Score Projection"}
           </p>
           <p className="mt-1 text-3xl font-semibold tracking-tight text-white">
-            {track === "GUARDRAIL" ? (
+            {mode.track === "GUARDRAIL" ? (
               <span className="text-rose-300">Paused at {profile.score}</span>
-            ) : track === "GENESIS" ? (
+            ) : mode.track === "GENESIS" ? (
               projection.minScore > 0 ? (
                 <>
                   <span className="text-zinc-500">No Score → </span>
@@ -162,7 +143,6 @@ export function PayoffSection({
         )}
       </div>
 
-      {/* Repricing Email Off-Ramp */}
       {repricingDraft && (
         <div className="mt-6 border-l-2 border-lime-300/70 pl-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -184,7 +164,6 @@ export function PayoffSection({
         </div>
       )}
 
-      {/* Dated Checkpoint Timeline */}
       {checkpoints.length > 0 && (
         <div className="mt-6">
           <p className="font-mono text-xs uppercase tracking-wider text-zinc-500">
@@ -203,7 +182,6 @@ export function PayoffSection({
         </div>
       )}
 
-      {/* Contextual Sensei Bridge */}
       <div className="mt-7 border-t border-zinc-800/80 pt-5">
         <p className="font-mono text-xs text-zinc-500">
           CONTEXTUAL SENSEI PROMPTS (FIXES DEAD-END DISCOVERY)

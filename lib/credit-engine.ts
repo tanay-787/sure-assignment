@@ -272,18 +272,18 @@ export function computePaydownPlan(
   let warning: string | null = null;
   if (clampedTarget === 0) {
     warning =
-      "Reporting 0% across all cards every cycle can signal credit dormancy. Keeping 1%–10% on statement day is stronger.";
+      "No need to force 0% every cycle—demonstrating controlled 1%–10% usage shows active credit management.";
   } else if (clampedTarget > 30) {
     warning =
-      "Above 30% utilization still signals high credit exposure to bureaus. Aim for 1%–10% for maximum score lift.";
+      "Practical guideline: above 30% is generally viewed as higher utilization. A 1%–10% target is a stronger practical benchmark (not an official RBI band).";
   }
 
   const note =
     profile.cardLimit <= 0
-      ? "Add a credit card limit to calculate pre-statement paydown."
+      ? "Add a credit card limit to model a pre-statement payment adjustment."
       : amountToPay === 0
         ? `Your current ${currentPct}% utilization is already within your ${clampedTarget}% target.`
-        : `Pay ${formatInr(amountToPay)} by ${formatShortDate(prepayByDate)} (3 days before your ${formatShortDate(statementDate)} statement & ahead of the ${formatShortDate(nextRbiCutoff)} RBI cutoff) so only ${formatInr(targetBalance)} (${clampedTarget}%) is reported.`;
+        : `An advance payment of ${formatInr(amountToPay)} before ${formatShortDate(prepayByDate)} brings your ${formatShortDate(statementDate)} statement near ${formatInr(targetBalance)} (${clampedTarget}%) ahead of the ${formatShortDate(nextRbiCutoff)} RBI reference date—only if it doesn't strain your liquidity.`;
 
   return {
     currentPct,
@@ -447,12 +447,12 @@ export function assessProfile(profile: UserCreditProfile): CreditAssessment {
     stage: "OPTIMIZE",
     verdictTitle:
       utilPct > 30
-        ? `Your score (${profile.score}) is held back mainly by ${utilPct}% card utilization.`
-        : `Your score (${profile.score}) is solid — a few precision tweaks can push you into top bank tiers.`,
+        ? `Why your credit utilization (${utilPct}%) may be holding back your ${profile.score} score.`
+        : `Your score (${profile.score}) is solid — keeping reported usage low helps preserve lending flexibility.`,
     verdictBody:
-      profile.hasHomeLoan
-        ? `Because RBI now mandates weekly bureau reporting (9th, 16th, 23rd, month-end), dropping utilization before statement date can reflect in 7–14 days and unlock lower home loan spreads.`
-        : `Paying down before your statement snapshot—and avoiding new hard pulls—gives you the fastest lift into prime 780–800+ approval tiers.`,
+      utilPct > 30
+        ? `Payment discipline and credit utilization are two different dimensions of credit health. Paying on time protects the first; managing your reported balance before statement generation addresses the second.`
+        : `Keeping reported balances in a practical 1%–10% range and avoiding unnecessary hard pulls can support your credit profile over time alongside clean repayment history.`,
     primaryDrag,
     pillars,
   };
@@ -558,14 +558,14 @@ export function projectScore(
 
   const timelineLabel =
     minGain === 0 && maxGain === 0
-      ? "Commit to at least 1 move below to see projected range"
+      ? "Select at least 1 adjustment below to estimate directional range"
       : earliestDays <= 14
-        ? "Initial movement possible in ~7–14 days (next weekly RBI cutoff)"
+        ? "Indicative directional range — actual bureau updates depend on issuer reporting & processing"
         : earliestDays <= 30
-          ? "Reflects across ~14–30 days (with RBI 30-day dispute SLA)"
+          ? "Indicative range — includes RBI 30-day statutory dispute window"
           : stage === "RECOVER"
-            ? "Quick wins in 14–30 days; full streak stabilization over 6–12 months"
-            : "Quick utilization lift in 7–14 days; full impact over 60–90 days";
+            ? "Indicative range — utilization adjusts faster; payment streaks compound over 6–12 cycles"
+            : "Indicative range — depends on issuer reporting cadence and clean repayments";
 
   return {
     minScore,

@@ -66,7 +66,7 @@ export function ActionPlan() {
                 </h3>
               </div>
               <p className="mt-1 font-mono text-xs text-zinc-500">
-                Reflects in ~7–14 days (next weekly RBI reporting cutoff)
+                Targets the next RBI reference date ({formatShortDate(paydown.nextRbiCutoff)}); timing depends on issuer reporting
               </p>
             </div>
             <button
@@ -109,9 +109,9 @@ export function ActionPlan() {
                 className="mt-2 w-full accent-lime-300"
               />
               <div className="mt-1 flex justify-between font-mono text-[11px] text-zinc-500">
-                <span>0% (dormant)</span>
-                <span>9% (ideal)</span>
-                <span>30% (max safe)</span>
+                <span>0% (unnecessary)</span>
+                <span>9% (good target)</span>
+                <span>30% (manageable)</span>
                 <span>60%</span>
               </div>
             </div>

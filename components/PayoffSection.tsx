@@ -86,8 +86,8 @@ export function PayoffSection() {
         <div>
           <p className="text-xs text-zinc-400">
             {creditStage.stage === "STARTER"
-              ? "Estimated First Score Range"
-              : "Directional Score Projection"}
+              ? "Indicative First Score Range"
+              : "Indicative Score Range (Not Guaranteed)"}
           </p>
           <p className="mt-1 text-3xl font-semibold tracking-tight text-white">
             {creditStage.stage === "GUARDRAIL" ? (
@@ -161,8 +161,9 @@ export function PayoffSection() {
             </button>
           </div>
           <p className="mt-1 text-xs text-zinc-400">
-            Ask {profile.lenderName || "your bank"} to reduce your spread first
+            Ask {profile.lenderName || "your bank"} to review your spread first
             (~₹3.5k–₹6k fee) before paying ₹30k–₹50k for a Balance Transfer.
+            Repricing remains subject to lender discretion and income/LTV checks.
           </p>
         </div>
       )}

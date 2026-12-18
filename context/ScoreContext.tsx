@@ -20,7 +20,7 @@ import {
   projectScore,
   ScoreProjection,
   UserCreditProfile,
-} from "@/lib/credit-engine";
+} from "@/lib/credit";
 import {
   createInitialMachineState,
   CreditStage,

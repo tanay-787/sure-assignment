@@ -8,7 +8,7 @@ import {
   DisputeReason,
   formatInr,
   formatShortDate,
-} from "@/lib/credit-engine";
+} from "@/lib/credit";
 
 const DISPUTE_OPTIONS: { id: DisputeReason; label: string }[] = [
   { id: "CLOSED_STILL_OPEN", label: "Closed loan still marked active" },

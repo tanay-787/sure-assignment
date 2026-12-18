@@ -10,7 +10,7 @@ import {
   formatOrdinal,
   formatShortDate,
   getUtilizationPct,
-} from "@/lib/credit-engine";
+} from "@/lib/credit";
 
 export function PayoffSection() {
   const { profile, creditStage, today, projection, paydown, loanSavings } =

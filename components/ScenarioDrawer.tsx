@@ -7,7 +7,7 @@ import {
   ProfileField,
   UserCreditProfile,
   validateProfile,
-} from "@/lib/credit-engine";
+} from "@/lib/credit";
 
 interface ScenarioDrawerProps {
   open: boolean;

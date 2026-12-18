@@ -14,7 +14,7 @@ import {
   createEvent,
   FunnelSummary,
 } from "@/lib/analytics";
-import { PRESET_PROFILES } from "@/lib/credit-engine";
+import { PRESET_PROFILES } from "@/lib/credit";
 import { EmittedEvent } from "@/lib/score-machine";
 
 interface AnalyticsContextValue {

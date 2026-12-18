@@ -1,7 +1,7 @@
 "use client";
 
 import { useScoreActions, useScoreState } from "@/context/ScoreContext";
-import { formatInr, STARTER_STEPS } from "@/lib/credit-engine";
+import { formatInr, STARTER_STEPS } from "@/lib/credit";
 
 export function GuardrailView() {
   const { profile, creditStage } = useScoreState();

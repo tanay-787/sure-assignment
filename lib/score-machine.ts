@@ -5,7 +5,7 @@ import {
   type SimulationControls,
   type StageId,
   type UserCreditProfile,
-} from "./credit-engine.ts";
+} from "./credit/index.ts";
 
 export interface OptimizePlan {
   targetUtilizationPct: number;

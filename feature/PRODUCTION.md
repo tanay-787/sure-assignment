@@ -27,6 +27,9 @@ CREATE TABLE credit_snapshots (
   active_stage TEXT NOT NULL CHECK (active_stage IN ('GUARDRAIL', 'STARTER', 'RECOVER', 'OPTIMIZE')),
   pulled_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX idx_credit_snapshots_user_pulled
+  ON credit_snapshots (user_id, pulled_at DESC); -- Latest snapshot + score trajectory
 ```
 
 ### `tradelines`
@@ -48,6 +51,9 @@ CREATE TABLE tradelines (
   statement_day         SMALLINT CHECK (statement_day BETWEEN 1 AND 28),
   dpd_months_since_last SMALLINT      -- Weights recent vs. aged late payments in RECOVER
 );
+
+CREATE INDEX idx_tradelines_snapshot_status
+  ON tradelines (snapshot_id, account_status); -- Load snapshot accounts & filter ACTIVE / SETTLED
 ```
 
 ### `action_plans`
@@ -65,6 +71,9 @@ CREATE TABLE action_plans (
   filed_at             TIMESTAMPTZ,
   due_at               TIMESTAMPTZ -- statement_day - 3 for paydown, or filed_at + 30d for disputes
 );
+
+CREATE INDEX idx_action_plans_user_status_due
+  ON action_plans (user_id, status, due_at); -- Active plan queries & scheduled reminder worker
 ```
 
 ### `bureau_checkins`
@@ -79,6 +88,9 @@ CREATE TABLE bureau_checkins (
   projected_max   SMALLINT NOT NULL,
   actual_score    SMALLINT -- Compared against [projected_min, projected_max] to calibrate projectScore() heuristics
 );
+
+CREATE INDEX idx_bureau_checkins_snapshot_cutoff
+  ON bureau_checkins (snapshot_id, rbi_cutoff_date DESC); -- Check-ins & prediction calibration by cutoff
 ```
 
 ---

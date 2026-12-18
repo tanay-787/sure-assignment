@@ -15,7 +15,7 @@ import {
   FunnelSummary,
 } from "@/lib/analytics";
 import { PRESET_PROFILES } from "@/lib/credit";
-import { EmittedEvent } from "@/lib/score-machine";
+import { EmittedEvent } from "@/lib/score";
 
 interface AnalyticsContextValue {
   events: AnalyticsEvent[];

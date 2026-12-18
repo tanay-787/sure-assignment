@@ -35,7 +35,7 @@ import {
   toggleStarterStep,
   toSimulationControls,
   TransitionOutcome,
-} from "@/lib/score-machine";
+} from "@/lib/score";
 import { useAnalytics } from "./AnalyticsContext";
 
 interface ScoreStateContextValue {

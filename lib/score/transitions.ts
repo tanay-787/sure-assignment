@@ -1,110 +1,11 @@
-import {
-  type DisputeReason,
-  PRESET_PROFILES,
-  resolveCreditStage,
-  type SimulationControls,
-  type StageId,
-  type UserCreditProfile,
-} from "./credit/index.ts";
-
-export interface OptimizePlan {
-  targetUtilizationPct: number;
-  commitUtilization: boolean;
-  disputeReasons: DisputeReason[];
-  commitDispute: boolean;
-  commitInquiryFreeze: boolean;
-  commitKeepOldestCard: boolean;
-}
-
-export type PlanToggleItem =
-  | "commitUtilization"
-  | "commitDispute"
-  | "commitInquiryFreeze"
-  | "commitKeepOldestCard";
-
-export type CreditStage =
-  | { stage: "GUARDRAIL"; blocker: "OVERDUE" | "SETTLED" }
-  | { stage: "STARTER"; starterStepIds: string[] }
-  | { stage: "RECOVER"; plan: OptimizePlan }
-  | { stage: "OPTIMIZE"; plan: OptimizePlan };
-
-export interface ScoreMachineState {
-  profile: UserCreditProfile;
-  creditStage: CreditStage;
-}
-
-export interface EmittedEvent {
-  name: string;
-  properties: Record<string, string | number | boolean>;
-}
-
-export interface TransitionOutcome {
-  state: ScoreMachineState;
-  events: EmittedEvent[];
-}
-
-const DEFAULT_STARTER_STEPS: string[] = [];
-
-function defaultOptimizePlan(): OptimizePlan {
-  return {
-    targetUtilizationPct: 9,
-    commitUtilization: false,
-    disputeReasons: [],
-    commitDispute: false,
-    commitInquiryFreeze: false,
-    commitKeepOldestCard: false,
-  };
-}
-
-function isOptimizeLike(
-  creditStage: CreditStage
-): creditStage is { stage: "OPTIMIZE" | "RECOVER"; plan: OptimizePlan } {
-  return creditStage.stage === "OPTIMIZE" || creditStage.stage === "RECOVER";
-}
-
-/**
- * Resolves the valid CreditStage for a profile while preserving active
- * user commitments when transitioning between compatible stages.
- */
-export function resolveStageState(
-  profile: UserCreditProfile,
-  prevStage?: CreditStage
-): CreditStage {
-  const stage: StageId = resolveCreditStage(profile);
-
-  if (stage === "GUARDRAIL") {
-    return {
-      stage: "GUARDRAIL",
-      blocker: profile.activeOverdueAmount > 0 ? "OVERDUE" : "SETTLED",
-    };
-  }
-
-  if (stage === "STARTER") {
-    return {
-      stage: "STARTER",
-      starterStepIds:
-        prevStage?.stage === "STARTER"
-          ? prevStage.starterStepIds
-          : DEFAULT_STARTER_STEPS,
-    };
-  }
-
-  const plan =
-    prevStage && isOptimizeLike(prevStage)
-      ? prevStage.plan
-      : defaultOptimizePlan();
-
-  return { stage, plan };
-}
-
-export function createInitialMachineState(
-  preset: UserCreditProfile = PRESET_PROFILES[0]
-): ScoreMachineState {
-  return {
-    profile: preset,
-    creditStage: resolveStageState(preset),
-  };
-}
+import type { DisputeReason, UserCreditProfile } from "../credit/index.ts";
+import { isOptimizeLike, resolveStageState } from "./stage.ts";
+import type {
+  EmittedEvent,
+  PlanToggleItem,
+  ScoreMachineState,
+  TransitionOutcome,
+} from "./types.ts";
 
 export function selectPreset(
   _prev: ScoreMachineState,
@@ -334,34 +235,5 @@ export function toggleStarterStep(
         properties: { step_id: stepId, committed_count: nextSteps.length },
       },
     ],
-  };
-}
-
-export function toSimulationControls(creditStage: CreditStage): SimulationControls {
-  if (creditStage.stage === "STARTER") {
-    return {
-      targetUtilizationPct: 9,
-      commitUtilization: false,
-      disputeReasons: [],
-      commitDispute: false,
-      commitInquiryFreeze: false,
-      commitKeepOldestCard: false,
-      starterStepIds: creditStage.starterStepIds,
-    };
-  }
-  if (creditStage.stage === "GUARDRAIL") {
-    return {
-      targetUtilizationPct: 9,
-      commitUtilization: false,
-      disputeReasons: [],
-      commitDispute: false,
-      commitInquiryFreeze: false,
-      commitKeepOldestCard: false,
-      starterStepIds: [],
-    };
-  }
-  return {
-    ...creditStage.plan,
-    starterStepIds: [],
   };
 }

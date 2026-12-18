@@ -7,6 +7,7 @@ import {
   buildDisputeDraft,
   DisputeReason,
   formatInr,
+  formatOrdinal,
   formatShortDate,
 } from "@/lib/credit";
 
@@ -71,8 +72,9 @@ export function ActionPlan() {
                 </h3>
               </div>
               <p className="mt-1 font-mono text-xs text-zinc-500">
-                Aims for the {formatShortDate(paydown.nextRbiCutoff)} RBI
-                reporting cycle; update timing depends on issuer
+                Statement on the {formatOrdinal(profile.statementDay)} · aims
+                for the {formatShortDate(paydown.nextRbiCutoff)} RBI reporting
+                cycle
               </p>
             </div>
             <button

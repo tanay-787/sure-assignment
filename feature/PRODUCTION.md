@@ -15,8 +15,10 @@ Below is the minimal architecture to take the same feature into production with 
 
 ## 2. Core SQL Data Model
 
+### `credit_snapshots`
+Immutable point-in-time bureau pulls so score trajectory is auditable across cycles.
+
 ```sql
--- Immutable point-in-time bureau pulls so score trajectory is auditable across cycles.
 CREATE TABLE credit_snapshots (
   id           UUID PRIMARY KEY,
   user_id      UUID NOT NULL,
@@ -25,8 +27,12 @@ CREATE TABLE credit_snapshots (
   active_stage TEXT NOT NULL CHECK (active_stage IN ('GUARDRAIL', 'STARTER', 'RECOVER', 'OPTIMIZE')),
   pulled_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+```
 
--- Per-account tradelines replacing the simulator's single aggregate card & loan fields.
+### `tradelines`
+Per-account bureau rows replacing the simulator's single aggregate card and loan fields.
+
+```sql
 CREATE TABLE tradelines (
   id                    UUID PRIMARY KEY,
   snapshot_id           UUID NOT NULL REFERENCES credit_snapshots(id) ON DELETE CASCADE,
@@ -42,8 +48,12 @@ CREATE TABLE tradelines (
   statement_day         SMALLINT CHECK (statement_day BETWEEN 1 AND 28),
   dpd_months_since_last SMALLINT      -- Weights recent vs. aged late payments in RECOVER
 );
+```
 
--- Persisted user commitments from ActionPlan + statutory RBI dispute tracking.
+### `action_plans`
+Persisted user commitments from `ActionPlan` alongside statutory RBI dispute tracking.
+
+```sql
 CREATE TABLE action_plans (
   id                   UUID PRIMARY KEY,
   user_id              UUID NOT NULL,
@@ -55,8 +65,12 @@ CREATE TABLE action_plans (
   filed_at             TIMESTAMPTZ,
   due_at               TIMESTAMPTZ -- statement_day - 3 for paydown, or filed_at + 30d for disputes
 );
+```
 
--- Closes the feedback loop after RBI weekly reporting cutoffs (9th, 16th, 23rd, month-end).
+### `bureau_checkins`
+Closes the feedback loop after RBI weekly reporting cutoffs (`9th`, `16th`, `23rd`, month-end).
+
+```sql
 CREATE TABLE bureau_checkins (
   id              UUID PRIMARY KEY,
   snapshot_id     UUID NOT NULL REFERENCES credit_snapshots(id) ON DELETE CASCADE,

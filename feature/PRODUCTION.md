@@ -13,38 +13,59 @@ Below is the minimal architecture to take the same feature into production with 
 
 ---
 
-## 2. Core SQL Data Model (4 Tables)
+## 2. Core SQL Data Model
 
-### `credit_snapshots`
-Immutable point-in-time bureau pulls so score trajectory is auditable across cycles.
-- `id`, `user_id`
-- `bureau` (`CIBIL | EXPERIAN | CRIF | EQUIFAX`)
-- `score`, `pulled_at`
-- `active_stage` (`GUARDRAIL | STARTER | RECOVER | OPTIMIZE`)
+```sql
+-- Immutable point-in-time bureau pulls so score trajectory is auditable across cycles.
+CREATE TABLE credit_snapshots (
+  id           UUID PRIMARY KEY,
+  user_id      UUID NOT NULL,
+  bureau       TEXT NOT NULL CHECK (bureau IN ('CIBIL', 'EXPERIAN', 'CRIF', 'EQUIFAX')),
+  score        SMALLINT CHECK (score BETWEEN 300 AND 900), -- NULL for thin-file / STARTER users
+  active_stage TEXT NOT NULL CHECK (active_stage IN ('GUARDRAIL', 'STARTER', 'RECOVER', 'OPTIMIZE')),
+  pulled_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
-### `tradelines`
-Per-account bureau rows linked to `snapshot_id`. Moving from the simulator's single aggregate card to `N` tradelines unlocks three production capabilities:
-- `id`, `snapshot_id`, `issuer_name`
-- `account_type` (`CREDIT_CARD | HOME_LOAN | LAP | AUTO | PERSONAL`)
-- `ownership_type` (`INDIVIDUAL | JOINT | GUARANTOR`) — auto-detects `GUARANTOR_DRAG` without manual user guesswork.
-- `account_status` (`ACTIVE | CLOSED | SETTLED | WRITTEN_OFF`) — distinguishes `SETTLED` (NOC + closure) from `WRITTEN_OFF` in `GUARDRAIL`, and catches closed loans still reporting balances.
-- `rate_type` (`EBLR | MCLR | FIXED`), `interest_rate`, `conversion_fee_pct` — gates `buildRepricingEmailDraft` so spread-reduction requests only fire for eligible floating `EBLR` loans where savings beat conversion fees.
-- `credit_limit`, `reported_balance`, `statement_day` — enables per-card utilization prioritization (paying down the card with the highest single-card spike first) and issuer-specific reporting lag awareness.
-- `dpd_months_since_last` — weights recent vs. aged late payments in `RECOVER`.
+-- Per-account tradelines replacing the simulator's single aggregate card & loan fields.
+CREATE TABLE tradelines (
+  id                    UUID PRIMARY KEY,
+  snapshot_id           UUID NOT NULL REFERENCES credit_snapshots(id) ON DELETE CASCADE,
+  issuer_name           TEXT NOT NULL, -- Accounts for bank-specific lag around RBI weekly cutoffs
+  account_type          TEXT NOT NULL CHECK (account_type IN ('CREDIT_CARD', 'HOME_LOAN', 'LAP', 'AUTO', 'PERSONAL')),
+  ownership_type        TEXT NOT NULL CHECK (ownership_type IN ('INDIVIDUAL', 'JOINT', 'GUARANTOR')), -- Auto-detects GUARANTOR_DRAG without user guesswork
+  account_status        TEXT NOT NULL CHECK (account_status IN ('ACTIVE', 'CLOSED', 'SETTLED', 'WRITTEN_OFF')), -- Separates SETTLED (NOC path) from WRITTEN_OFF in GUARDRAIL
+  rate_type             TEXT CHECK (rate_type IN ('EBLR', 'MCLR', 'FIXED')), -- Gates repricing eligibility: RBI spread reset applies cleanly to floating EBLR loans
+  interest_rate         NUMERIC(5,2),
+  conversion_fee_pct    NUMERIC(4,2), -- Lets the engine compute net savings after bank repricing fee
+  credit_limit          INTEGER,      -- Enables per-card utilization prioritization (pay highest spike first)
+  reported_balance      INTEGER NOT NULL DEFAULT 0,
+  statement_day         SMALLINT CHECK (statement_day BETWEEN 1 AND 28),
+  dpd_months_since_last SMALLINT      -- Weights recent vs. aged late payments in RECOVER
+);
 
-### `action_plans`
-Persisted user commitments from `ActionPlan`:
-- `id`, `user_id`, `snapshot_id`
-- `move_type` (`UTILIZATION_PAYDOWN | BUREAU_DISPUTE | INQUIRY_FREEZE | KEEP_OLDEST_CARD`)
-- `target_value` (e.g. target utilization %)
-- `status` (`PLANNED | COMPLETED | EXPIRED`)
-- `dispute_reference_id`, `filed_at`, `due_at` — tracks RBI's statutory 30-day dispute resolution window (`21` days lender + `9` days bureau).
+-- Persisted user commitments from ActionPlan + statutory RBI dispute tracking.
+CREATE TABLE action_plans (
+  id                   UUID PRIMARY KEY,
+  user_id              UUID NOT NULL,
+  snapshot_id          UUID NOT NULL REFERENCES credit_snapshots(id) ON DELETE CASCADE,
+  move_type            TEXT NOT NULL CHECK (move_type IN ('UTILIZATION_PAYDOWN', 'BUREAU_DISPUTE', 'INQUIRY_FREEZE', 'KEEP_OLDEST_CARD')),
+  target_value         SMALLINT, -- e.g. target utilization %
+  status               TEXT NOT NULL CHECK (status IN ('PLANNED', 'COMPLETED', 'EXPIRED')),
+  dispute_reference_id TEXT,     -- Bureau control/ticket ID required to enforce RBI's 30-day SLA
+  filed_at             TIMESTAMPTZ,
+  due_at               TIMESTAMPTZ -- statement_day - 3 for paydown, or filed_at + 30d for disputes
+);
 
-### `bureau_checkins`
-Closes the feedback loop after subsequent RBI weekly reporting cutoffs (`9th`, `16th`, `23rd`, month-end):
-- `id`, `snapshot_id`, `rbi_cutoff_date`
-- `projected_min`, `projected_max`, `actual_score`
-- Used to empirically calibrate `projectScore()` point-delta heuristics against real bureau refreshes.
+-- Closes the feedback loop after RBI weekly reporting cutoffs (9th, 16th, 23rd, month-end).
+CREATE TABLE bureau_checkins (
+  id              UUID PRIMARY KEY,
+  snapshot_id     UUID NOT NULL REFERENCES credit_snapshots(id) ON DELETE CASCADE,
+  rbi_cutoff_date DATE NOT NULL,
+  projected_min   SMALLINT NOT NULL,
+  projected_max   SMALLINT NOT NULL,
+  actual_score    SMALLINT -- Compared against [projected_min, projected_max] to calibrate projectScore() heuristics
+);
+```
 
 ---
 

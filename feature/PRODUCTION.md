@@ -32,11 +32,12 @@ CREATE INDEX idx_credit_snapshots_user_pulled
   ON credit_snapshots (user_id, pulled_at DESC); -- Latest snapshot + score trajectory
 ```
 
-### `tradelines`
-Per-account bureau rows replacing the simulator's single aggregate card and loan fields.
+### `credit_accounts`
+Individual credit accounts (cards or loans) on the user's bureau report—known as "tradelines" in bureau terminology—replacing the simulator's single aggregate card and loan fields.
 
 ```sql
-CREATE TABLE tradelines (
+-- One row per credit card or loan reported on the snapshot (called a "tradeline" by credit bureaus).
+CREATE TABLE credit_accounts (
   id                    UUID PRIMARY KEY,
   snapshot_id           UUID NOT NULL REFERENCES credit_snapshots(id) ON DELETE CASCADE,
   issuer_name           TEXT NOT NULL, -- Accounts for bank-specific lag around RBI weekly cutoffs
@@ -52,8 +53,8 @@ CREATE TABLE tradelines (
   dpd_months_since_last SMALLINT      -- Weights recent vs. aged late payments in RECOVER
 );
 
-CREATE INDEX idx_tradelines_snapshot_status
-  ON tradelines (snapshot_id, account_status); -- Load snapshot accounts & filter ACTIVE / SETTLED
+CREATE INDEX idx_credit_accounts_snapshot_status
+  ON credit_accounts (snapshot_id, account_status); -- Load snapshot accounts & filter ACTIVE / SETTLED
 ```
 
 ### `action_plans`

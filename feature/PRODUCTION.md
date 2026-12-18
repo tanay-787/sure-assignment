@@ -19,6 +19,7 @@ Below is the minimal architecture to take the same feature into production with 
 Immutable point-in-time bureau pulls so score trajectory is auditable across cycles.
 
 ```sql
+-- One row per bureau credit report pull (immutable snapshot used to track score trajectory across cycles).
 CREATE TABLE credit_snapshots (
   id           UUID PRIMARY KEY,
   user_id      UUID NOT NULL,
@@ -61,6 +62,7 @@ CREATE INDEX idx_credit_accounts_snapshot_status
 Persisted user commitments from `ActionPlan` alongside statutory RBI dispute tracking.
 
 ```sql
+-- One row per committed move in the user's plan (utilization target, dispute ticket, inquiry freeze, or card retention).
 CREATE TABLE action_plans (
   id                   UUID PRIMARY KEY,
   user_id              UUID NOT NULL,
@@ -81,6 +83,7 @@ CREATE INDEX idx_action_plans_user_status_due
 Closes the feedback loop after RBI weekly reporting cutoffs (`9th`, `16th`, `23rd`, month-end).
 
 ```sql
+-- One row per post-action bureau refresh check-in, comparing predicted vs. actual score after an RBI cutoff.
 CREATE TABLE bureau_checkins (
   id              UUID PRIMARY KEY,
   snapshot_id     UUID NOT NULL REFERENCES credit_snapshots(id) ON DELETE CASCADE,
